@@ -14,8 +14,13 @@
 #hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:12px;background:#102b2bb0;padding:8px 12px;border-radius:20px;white-space:nowrap}
 #joystick{pointer-events:auto;position:absolute;left:24px;bottom:28px;width:116px;height:116px;border:2px solid #ffffff80;border-radius:50%;background:#102b2b55}
 #stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8;border:2px solid white}
-#actions{pointer-events:auto;position:absolute;right:22px;bottom:26px;display:flex;gap:12px;align-items:end}
-.action{border:1px solid #ffffffaa;background:#153a3dcc;color:white;border-radius:50%;width:62px;height:62px;font-weight:bold}
+#actions{pointer-events:auto;position:absolute;right:22px;bottom:20px;display:grid;grid-template-columns:repeat(2,64px);grid-template-rows:repeat(2,58px);gap:9px;align-items:center;justify-items:center}
+.action{border:1px solid #ffffffbb;background:#153a3ddd;color:white;border-radius:50%;width:58px;height:58px;font-weight:900;font-size:11px;box-shadow:0 3px 12px #0008;touch-action:none}
+.action.active{background:#b87928eF;border-color:#ffe0a1}
+#lookPad{pointer-events:auto;position:absolute;right:10px;top:24%;width:34%;height:48%;border-radius:18px;background:#ffffff08;border:1px dashed #ffffff20;touch-action:none}
+#settingsBtn{pointer-events:auto;position:absolute;right:16px;top:16px;border:1px solid #a7e7c8;background:#102b2be8;color:white;border-radius:9px;padding:9px 13px;font-weight:800}
+#settingsPanel{display:none;pointer-events:auto;position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,80%);padding:18px;background:#09231ff2;border:1px solid #9de6c4;border-radius:16px;box-shadow:0 12px 40px #000b}
+#settingsPanel h3{margin:0 0 14px;color:#9ff3c8}#settingsPanel label{display:block;font-size:12px;margin:12px 0 5px}#settingsPanel input{width:100%;accent-color:#8ff0c3}#closeSettings{margin-top:14px;padding:9px 18px;border:0;border-radius:8px;background:#8ff0c3;color:#10231d;font-weight:900}
 #avatarBtn{pointer-events:auto;position:absolute;top:62px;left:16px;background:#102b2bdc;color:white;border:1px solid #9de6c4;border-radius:10px;padding:9px 12px;font-weight:800;font-size:11px;letter-spacing:.5px}
 #squadPanel{position:absolute;left:14px;top:108px;display:flex;flex-direction:column;gap:5px;font-size:11px;pointer-events:none}
 .squadMember{background:#102b2bc9;border:1px solid #8ff0c388;border-radius:8px;padding:6px 9px;min-width:112px}
@@ -32,7 +37,10 @@
  <div class="stats">MODE: ISLAND TEST<br>PLAYERS: <span id="squadCount">1 / 4</span><br>FPS: <span id="fps">--</span></div>
  <div id="hint">WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE</div>
  <div id="joystick"><div id="stick"></div></div>
- <div id="actions"><button class="action" id="jump">JUMP</button><button class="action" id="look">LOOK</button></div>
+ <div id="lookPad" aria-label="Drag to rotate camera"></div>
+ <div id="actions"><button class="action" id="aim">AIM</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">RUN</button><button class="action" id="crouch">CROUCH</button></div>
+ <button id="settingsBtn">⚙ SETTINGS</button>
+ <div id="settingsPanel"><h3>CONTROL SETTINGS</h3><label for="sensitivity">Camera sensitivity: <span id="sensValue">1.0x</span></label><input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"><label for="joySize">Joystick size: <span id="joyValue">116px</span></label><input id="joySize" type="range" min="90" max="150" step="2" value="116"><button id="closeSettings">DONE</button></div>
  <button id="avatarBtn">AVATAR: MALE</button>
  <div id="squadPanel"><div class="squadMember"><b>YOU</b> Squad Leader</div><div class="squadMember"><b>02</b> Teammate</div><div class="squadMember"><b>03</b> Teammate</div><div class="squadMember"><b>04</b> Teammate</div></div>
  <button id="start">ENTER ISLAND</button>
@@ -109,7 +117,7 @@ function makeTeammate(color,index){
 }
 for(let i=0;i<3;i++)squad.push(makeTeammate(squadColors[i],i));
 document.querySelector('#squadCount').textContent='4 / 4';
-let started=false,moveX=0,moveZ=0,yVel=0,camYaw=0,camPitch=.18;const keys={};
+let started=false,moveX=0,moveZ=0,yVel=0,camYaw=0,camPitch=.18,sensitivity=1,sprinting=false,crouching=false,aiming=false;const keys={};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null;
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
@@ -117,9 +125,10 @@ joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
 function joyMove(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(36,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);stick.style.left=(34+Math.cos(a)*len)+'px';stick.style.top=(34+Math.sin(a)*len)+'px';moveX=Math.cos(a)*len/36;moveZ=Math.sin(a)*len/36}
 function resetJoy(){joyId=null;moveX=moveZ=0;stick.style.left='32px';stick.style.top='32px'}
 joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
-let lookId=null,lastX=0;document.querySelector('#look').addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX; e.currentTarget.setPointerCapture(lookId)});
-document.querySelector('#look').addEventListener('pointermove',e=>{if(e.pointerId===lookId){camYaw-=(e.clientX-lastX)*.008;lastX=e.clientX}});
-document.querySelector('#look').addEventListener('pointerup',()=>lookId=null);
+let lookId=null,lastX=0,lastY=0;const lookPad=document.querySelector('#lookPad');lookPad.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;lookPad.setPointerCapture(lookId)});lookPad.addEventListener('pointermove',e=>{if(e.pointerId===lookId){camYaw-=(e.clientX-lastX)*.006*sensitivity;camPitch=THREE.MathUtils.clamp(camPitch+(e.clientY-lastY)*.002*sensitivity,-.35,1.2);lastX=e.clientX;lastY=e.clientY}});lookPad.addEventListener('pointerup',()=>lookId=null);lookPad.addEventListener('pointercancel',()=>lookId=null);
+const settingsPanel=document.querySelector('#settingsPanel');document.querySelector('#settingsBtn').addEventListener('click',()=>settingsPanel.style.display='block');document.querySelector('#closeSettings').addEventListener('click',()=>settingsPanel.style.display='none');document.querySelector('#sensitivity').addEventListener('input',e=>{sensitivity=Number(e.target.value);document.querySelector('#sensValue').textContent=sensitivity.toFixed(1)+'x'});document.querySelector('#joySize').addEventListener('input',e=>{const n=Number(e.target.value);joy.style.width=n+'px';joy.style.height=n+'px';stick.style.left=(n/2-24)+'px';stick.style.top=(n/2-24)+'px';document.querySelector('#joyValue').textContent=n+'px'});
+const sprintBtn=document.querySelector('#sprint');sprintBtn.addEventListener('pointerdown',e=>{sprinting=true;sprintBtn.classList.add('active');sprintBtn.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>sprintBtn.addEventListener(ev,()=>{sprinting=false;sprintBtn.classList.remove('active')}));
+const crouchBtn=document.querySelector('#crouch');crouchBtn.addEventListener('click',()=>{crouching=!crouching;crouchBtn.classList.toggle('active',crouching);crouchBtn.textContent=crouching?'STAND':'CROUCH'});const aimBtn=document.querySelector('#aim');aimBtn.addEventListener('click',()=>{aiming=!aiming;aimBtn.classList.toggle('active',aiming);aimBtn.textContent=aiming?'AIM ON':'AIM';camera.fov=aiming?48:66;camera.updateProjectionMatrix()});
 document.querySelector('#jump').addEventListener('click',()=>{if(started&&player.position.y<=height(player.position.x,player.position.z)+.08)yVel=7});
 document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start').style.display='none'});
 let last=performance.now(),frames=0,ft=0;
@@ -127,7 +136,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
 if(started){
  const followOffsets=[[-2.2,2.8],[2.2,3.8],[-3.2,5.2]];
  squad.forEach((mate,i)=>{const o=followOffsets[i],fx=player.position.x+o[0]*Math.cos(camYaw)+o[1]*Math.sin(camYaw),fz=player.position.z-o[0]*Math.sin(camYaw)+o[1]*Math.cos(camYaw);mate.position.x=THREE.MathUtils.lerp(mate.position.x,fx,.035);mate.position.z=THREE.MathUtils.lerp(mate.position.z,fz,.035);mate.position.y=height(mate.position.x,mate.position.z);mate.rotation.y=player.rotation.y;});
- let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=7;const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-54,54);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-54,54);player.position.y=height(player.position.x,player.position.z);if(l>.08){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
+ let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=crouching?3.2:(sprinting?10:7);const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-54,54);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-54,54);player.position.y=height(player.position.x,player.position.z);if(l>.08){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
 const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);renderer.render(scene,camera)}
 requestAnimationFrame(loop);
 addEventListener('resize',sizeGame);
