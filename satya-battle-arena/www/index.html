@@ -28,7 +28,7 @@
 #start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
 @media(min-width:800px){#joystick{opacity:.55}.action{opacity:.75}}
 
-#lobby{pointer-events:auto;position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;background:linear-gradient(135deg,#061713f5,#0c3028ed 60%,#071713f5);text-align:center}
+#lobby{pointer-events:auto;position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px;background:linear-gradient(135deg,#061713c9,#0c3028b8 60%,#071713d4);text-align:center;overflow:auto}
 #lobby h2{margin:0;color:#9ff3c8;font-size:clamp(20px,3vw,30px);letter-spacing:2px}#lobby .sub{font-size:11px;color:#d6e9df;letter-spacing:1px}
 #characterChoices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .characterCard{width:clamp(112px,17vw,160px);min-height:116px;border:2px solid #6c9985;border-radius:14px;background:#12352ee8;color:white;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:800}
@@ -36,6 +36,22 @@
 #lobbySquad{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}.lobbyMate{min-width:95px;padding:7px 9px;border-radius:8px;border:1px solid #6b9c85;background:#0c2924;color:#fff;font-size:10px}.lobbyMate b{display:block;color:#9ff3c8;font-size:11px;margin-bottom:3px}
 #start{position:static;transform:none;background:#9ff3c8;color:#10231d;border:0;padding:13px 28px;border-radius:10px;font-weight:900;letter-spacing:1px}
 #lobby .note{font-size:10px;color:#b7cec2;max-width:520px;line-height:1.5}
+#lobbyTools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.lobbyTool{border:1px solid #8dc7a8;background:#102f29;color:#eafff2;border-radius:8px;padding:8px 12px;font-weight:800;font-size:10px}
+#outfitPicker{display:flex;gap:5px;max-width:min(680px,94vw);overflow-x:auto;padding:5px}
+.outfitPick{min-width:58px;border:1px solid #6b9c85;background:#102b24;color:white;border-radius:8px;padding:6px 4px;font-size:9px}
+.outfitPick.selected{border:2px solid #a7ffd0;background:#245b42}
+.outfitSwatch{display:block;height:17px;border-radius:4px;margin-bottom:4px}
+#invitePanel{display:none;position:absolute;z-index:15;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,88vw);background:#08241ff5;border:1px solid #9ff3c8;border-radius:14px;padding:16px;color:white;text-align:center}
+#inviteCode{font-size:22px;letter-spacing:4px;color:#a7ffd0;font-weight:900;padding:10px}
+#invitePanel button{border:0;border-radius:8px;padding:9px 13px;margin:4px;font-weight:800}
+#emotePanel{display:none;pointer-events:auto;position:absolute;right:18px;bottom:170px;z-index:8;background:#09231ff0;border:1px solid #9de6c4;border-radius:12px;padding:9px;grid-template-columns:repeat(2,1fr);gap:6px}
+#emotePanel button{background:#174438;color:white;border:1px solid #8dddb6;border-radius:8px;padding:9px;font-weight:800;font-size:10px}
+#lootToast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#102b2beF;color:#a7ffd0;padding:8px 13px;border-radius:20px;font-size:11px;display:none}
+#lootCount{color:#a7ffd0}
+#emoteBtn{position:absolute;right:24px;bottom:160px;pointer-events:auto;border:1px solid #a7ffd0;background:#123b31;color:white;border-radius:9px;padding:8px 12px;font-weight:900;font-size:10px}
+#lobbySquad{margin:2px 0}
+
 </style>
 </head>
 <body>
@@ -43,16 +59,16 @@
 <div id="rotateNotice">PLEASE ROTATE YOUR PHONE<br>TO LANDSCAPE MODE (16:9)</div>
 <div id="hud">
  <div class="brand">SATYA <span style="color:#8ff0c3">BATTLE ARENA</span></div>
- <div class="stats">MODE: ISLAND TEST<br>PLAYERS: <span id="squadCount">1 / 4</span><br>FPS: <span id="fps">--</span></div>
+ <div class="stats">MODE: ISLAND TEST<br>PLAYERS: <span id="squadCount">1 / 4</span><br>LOOT: <span id="lootCount">0</span><br>FPS: <span id="fps">--</span></div>
  <div id="hint">WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE</div>
  <div id="joystick"><div id="stick"></div></div>
  <div id="lookPad" aria-label="Drag to rotate camera"></div>
  <div id="actions"><button class="action" id="aim">AIM</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">RUN</button><button class="action" id="crouch">CROUCH</button></div>
- <button id="settingsBtn">⚙ SETTINGS</button>
+ <button id="settingsBtn">⚙ SETTINGS</button><button id="emoteBtn">EMOTES</button><div id="emotePanel"><button data-emote="wave">👋 WAVE</button><button data-emote="dance">💃 DANCE</button><button data-emote="cheer">🙌 CHEER</button><button data-emote="clap">👏 CLAP</button></div><div id="lootToast"></div>
  <div id="settingsPanel"><h3>CONTROL SETTINGS</h3><label for="sensitivity">Camera sensitivity: <span id="sensValue">1.0x</span></label><input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"><label for="joySize">Joystick size: <span id="joyValue">116px</span></label><input id="joySize" type="range" min="90" max="150" step="2" value="116"><button id="closeSettings">DONE</button></div>
  <button id="avatarBtn">AVATAR: MALE</button>
  <div id="squadPanel"><div class="squadMember"><b>YOU</b> Squad Leader</div><div class="squadMember"><b>02</b> Teammate</div><div class="squadMember"><b>03</b> Teammate</div><div class="squadMember"><b>04</b> Teammate</div></div>
- <div id="lobby"><h2>SATYA BATTLE ARENA</h2><div class="sub">CHOOSE YOUR CHARACTER</div><div id="characterChoices"><button class="characterCard selected" data-avatar="male"><span class="charIcon">🧑</span>MALE AVATAR<small>Assault Scout</small></button><button class="characterCard" data-avatar="female"><span class="charIcon">👩</span>FEMALE AVATAR<small>Island Ranger</small></button></div><div class="sub">YOUR 4-PLAYER SQUAD</div><div id="lobbySquad"><div class="lobbyMate"><b>01 · YOU</b>Squad Leader</div><div class="lobbyMate"><b>02 · NOVA</b>Teammate</div><div class="lobbyMate"><b>03 · BLAZE</b>Teammate</div><div class="lobbyMate"><b>04 · MIRA</b>Teammate</div></div><button id="start">START SQUAD MATCH</button><div class="note">Practice squad: 3 computer teammates follow you offline. Online multiplayer is not enabled yet.</div></div>
+ <div id="lobby"><h2>SATYA BATTLE ARENA</h2><div class="sub">CHOOSE YOUR CHARACTER</div><div id="characterChoices"><button class="characterCard selected" data-avatar="male"><span class="charIcon">🧑</span>MALE AVATAR<small>Assault Scout</small></button><button class="characterCard" data-avatar="female"><span class="charIcon">👩</span>FEMALE AVATAR<small>Island Ranger</small></button></div><div class="sub">CHOOSE OUTFIT · 9 SETS EACH</div><div id="outfitPicker"></div><div class="sub">YOUR 4-PLAYER LOBBY</div><div id="lobbySquad"><div class="lobbyMate"><b>01 · YOU</b>Squad Leader</div><div class="lobbyMate"><b>02 · NOVA</b>Teammate</div><div class="lobbyMate"><b>03 · BLAZE</b>Teammate</div><div class="lobbyMate"><b>04 · MIRA</b>Teammate</div></div><div id="lobbyTools"><button class="lobbyTool" id="inviteBtn">INVITE FRIENDS</button><button class="lobbyTool" id="lobbyEmoteBtn">TRY EMOTES</button></div><button id="start">START SQUAD MATCH</button><div class="note">3 practice teammates are computer players. Room code is for the lobby preview only; online friend joining needs multiplayer servers.</div></div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Friends cannot join online until multiplayer is connected.</div></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -65,20 +81,20 @@ const sun=new THREE.DirectionalLight(0xfff0cf,2.5); sun.position.set(-45,75,35);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const sand=mat(0xd7c18a), grass=mat(0x56834b), trunk=mat(0x65462e), leaf=mat(0x27694c), wall=mat(0xb7a58a), roof=mat(0x6b5140), road=mat(0x555b57), water= new THREE.MeshStandardMaterial({color:0x248c9c,roughness:.35,metalness:.1});
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(600,600),water); ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.8; scene.add(ocean);
-function height(x,z){const d=Math.hypot(x,z); return Math.max(-1.2, 1.6*Math.sin(x*.055)*Math.cos(z*.05)+.7*Math.sin((x+z)*.12)-Math.max(0,d-57)*.20);}
-const geo=new THREE.PlaneGeometry(150,150,120,120); geo.rotateX(-Math.PI/2);
+function height(x,z){const d=Math.hypot(x,z); return Math.max(-1.2, 1.6*Math.sin(x*.045)*Math.cos(z*.043)+.7*Math.sin((x+z)*.10)-Math.max(0,d-78)*.16);}
+const geo=new THREE.PlaneGeometry(210,210,140,140); geo.rotateX(-Math.PI/2);
 const p=geo.attributes.position; for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,height(x,z));} geo.computeVertexNormals();
 const island=new THREE.Mesh(geo,grass); island.receiveShadow=true; scene.add(island);
-const beach=new THREE.Mesh(new THREE.RingGeometry(54,62,100),sand); beach.rotation.x=-Math.PI/2; beach.position.y=-.7; scene.add(beach);
+const beach=new THREE.Mesh(new THREE.RingGeometry(78,88,120),sand); beach.rotation.x=-Math.PI/2; beach.position.y=-.7; scene.add(beach);
 function box(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z,s=1){const y=height(x,z); const t=new THREE.Group(); const a=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.28*s,2.4*s,7),trunk);a.position.y=1.2*s;a.castShadow=true;t.add(a); for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.ConeGeometry(1.25*s,.9*s,7),leaf);f.position.y=(2.1+k*.55)*s;f.rotation.y=k*1.4;f.castShadow=true;t.add(f)}t.position.set(x,y,z);scene.add(t)}
 // Island vegetation
-for(let i=0;i<165;i++){const a=Math.random()*Math.PI*2,d=12+Math.random()*43,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)<12&&Math.abs(z)<12)continue;tree(x,z,.7+Math.random()*.65)}
+for(let i=0;i<245;i++){const a=Math.random()*Math.PI*2,d=12+Math.random()*64,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)<12&&Math.abs(z)<12)continue;tree(x,z,.7+Math.random()*.65)}
 // Village buildings and verandas
-function house(x,z,w=8,d=7){const y=height(x,z);box(x,y+1.6,z,w,3.2,d,wall);const r=box(x,y+3.5,z,w+1,.45,d+1,roof);r.rotation.z=.05;box(x,y+.9,z+d/2+.04,1.2,1.8,.12,mat(0x443b32));box(x-w/2-.25,y+1.5,z, .35,3.1,.35,wall);box(x+w/2+.25,y+1.5,z,.35,3.1,.35,wall)}
-house(-19,-13,9,8);house(-5,-20,7,7);house(16,-12,9,8);house(20,10,8,7);house(-17,19,8,7);
+const houseDoors=[];function house(x,z,w=8,d=7){const y=height(x,z);box(x,y+1.6,z,w,3.2,d,wall);const r=box(x,y+3.5,z,w+1,.45,d+1,roof);r.rotation.z=.05;box(x,y+.9,z+d/2+.04,1.2,1.8,.12,mat(0x443b32));box(x-w/2-.25,y+1.5,z,.35,3.1,.35,wall);box(x+w/2+.25,y+1.5,z,.35,3.1,.35,wall);const hinge=new THREE.Group();hinge.position.set(x-.53,y+.08,z+d/2+.16);const slab=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.65,.13),mat(0x65432c));slab.position.set(.53,.82,0);slab.castShadow=true;hinge.add(slab);const knob=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),mat(0xe0bd70));knob.position.set(.91,.82,.09);hinge.add(knob);scene.add(hinge);houseDoors.push({group:hinge,x,z,open:false})}
+house(-19,-13,9,8);house(-5,-20,7,7);house(16,-12,9,8);house(20,10,8,7);house(-17,19,8,7);house(38,30,10,9);house(-40,-31,10,9);house(43,-34,9,8);house(-42,39,9,8);
 function strip(x,z,w,d,rot=0){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),road);o.rotation.x=-Math.PI/2;o.rotation.z=rot;o.position.set(x,height(x,z)+.12,z);scene.add(o)}
-strip(0,0,5,70);strip(0,0,75,4,Math.PI/2);
+strip(0,0,5,100);strip(0,0,105,4,Math.PI/2);strip(38,22,4,45,.7);strip(-38,-22,4,45,.7);
 for(let i=0;i<18;i++){const x=-32+i*3.8,z=4+Math.sin(i*.7)*2;box(x,height(x,z)+.12,z,.45,.16,.45,mat(0xe2d9b8))}
 // Original stylized avatar with articulated limbs and selectable character style
 const player=new THREE.Group();scene.add(player);
@@ -109,7 +125,7 @@ let femaleStyle=false;
 function setAvatar(isFemale){femaleStyle=isFemale;document.querySelector('#avatarBtn').textContent='AVATAR: '+(femaleStyle?'FEMALE':'MALE');shirt.color.setHex(femaleStyle?0x6b345f:0x202b35);pants.color.setHex(femaleStyle?0x303b50:0x343d48);pony.visible=femaleStyle;document.querySelectorAll('.characterCard').forEach(card=>card.classList.toggle('selected',card.dataset.avatar===(femaleStyle?'female':'male')))}
 document.querySelectorAll('.characterCard').forEach(card=>card.addEventListener('click',()=>setAvatar(card.dataset.avatar==='female')));
 document.querySelector('#avatarBtn').addEventListener('click',()=>setAvatar(!femaleStyle));
-player.position.set(0,height(0,0),0);
+player.position.set(-3,height(-3,0),0);player.rotation.y=Math.PI;
 
 // Local 4-member practice squad (offline prototype companions)
 const squad=[];
@@ -124,12 +140,29 @@ function makeTeammate(color,index){
   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,4,8),top);arm.position.set(side*.39,1.43,0);arm.rotation.z=side*.12;g.add(arm);
  }
  const bag=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.2),mat(0x39463c));bag.position.set(0,1.45,-.29);g.add(bag);
- g.position.set((index-1)*2,height((index-1)*2,4),4+index*1.4);scene.add(g);return g;
+ g.position.set(-1+index*2,height(-1+index*2,0),0);g.rotation.y=Math.PI;scene.add(g);return g;
 }
 for(let i=0;i<3;i++)squad.push(makeTeammate(squadColors[i],i));
 document.querySelector('#squadCount').textContent='4 / 4';
-let started=false,moveX=0,moveZ=0,yVel=0,camYaw=0,camPitch=.18,sensitivity=1,sprinting=false,crouching=false,aiming=false;const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+/* Outfit collection: nine selectable looks for each avatar style */
+const outfits={male:[['Ranger',0x263e55,0x303944],['Desert',0xb38b54,0x5c4b36],['Neon',0x1b8b82,0x202c38],['Crimson',0x8c2e36,0x292c38],['Arctic',0x9dbdc7,0x42566a],['Shadow',0x24272d,0x171a20],['Jungle',0x426447,0x344237],['Royal',0x4d3e82,0x34324d],['Gold',0x9a7937,0x37302a]],female:[['Violet',0x75436f,0x34364f],['Sunset',0xc45d42,0x49354a],['Ocean',0x277c91,0x283d51],['Rose',0xa84c70,0x453449],['Arctic',0x9dbdc7,0x42566a],['Shadow',0x24272d,0x171a20],['Jungle',0x426447,0x344237],['Royal',0x4d3e82,0x34324d],['Gold',0x9a7937,0x37302a]]};
+let selectedOutfit=0;const outfitPicker=document.querySelector('#outfitPicker');
+function renderOutfits(){outfitPicker.innerHTML='';outfits[femaleStyle?'female':'male'].forEach((o,i)=>{const b=document.createElement('button');b.className='outfitPick'+(i===selectedOutfit?' selected':'');b.innerHTML='<span class="outfitSwatch" style="background:#'+o[1].toString(16).padStart(6,'0')+'"></span>'+String(i+1).padStart(2,'0')+' '+o[0];b.addEventListener('click',()=>{selectedOutfit=i;shirt.color.setHex(o[1]);pants.color.setHex(o[2]);renderOutfits()});outfitPicker.appendChild(b)})}
+const originalSetAvatar=setAvatar;setAvatar=function(isFemale){originalSetAvatar(isFemale);selectedOutfit=0;renderOutfits();const o=outfits[femaleStyle?'female':'male'][0];shirt.color.setHex(o[1]);pants.color.setHex(o[2])};renderOutfits();
+/* Lobby invite-code preview */
+const invitePanel=document.querySelector('#invitePanel');document.querySelector('#inviteBtn').addEventListener('click',()=>invitePanel.style.display='block');document.querySelector('#closeInvite').addEventListener('click',()=>invitePanel.style.display='none');document.querySelector('#copyInvite').addEventListener('click',async()=>{const b=document.querySelector('#copyInvite');try{await navigator.clipboard.writeText('SATYA-4P');b.textContent='COPIED'}catch(e){b.textContent='CODE: SATYA-4P'}});
+/* Emotes animate the avatar locally */
+function playEmote(name){activeEmote=name;emoteUntil=performance.now()+2600;document.querySelector('#emotePanel').style.display='none';document.querySelector('#hint').textContent='EMOTE: '+name.toUpperCase()}
+document.querySelector('#emoteBtn').addEventListener('click',()=>{const p=document.querySelector('#emotePanel');p.style.display=p.style.display==='grid'?'none':'grid'});document.querySelector('#lobbyEmoteBtn').addEventListener('click',()=>document.querySelector('#emotePanel').style.display='grid');document.querySelectorAll('#emotePanel button').forEach(b=>b.addEventListener('click',()=>playEmote(b.dataset.emote)));
+/* Supply crates are scattered around the expanded island */
+const lootItems=[];const lootTypes=[['SUPPLY',0xd6a84c],['MED KIT',0x4bc47a],['SHIELD',0x4c9bd6],['COINS',0xd8c45b]];
+for(let i=0;i<22;i++){const a=i*2.399,d=15+(i%7)*7,x=Math.cos(a)*d,z=Math.sin(a)*d,y=height(x,z);const crate=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.1,.65,.85),mat(0x6d5030));base.position.y=.38;base.castShadow=true;crate.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.16,.16,.9),mat(lootTypes[i%4][1]));lid.position.y=.78;crate.add(lid);const glow=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,18),new THREE.MeshBasicMaterial({color:lootTypes[i%4][1]}));glow.rotation.x=Math.PI/2;glow.position.y=1.15;crate.add(glow);crate.position.set(x,y,z);scene.add(crate);lootItems.push({group:crate,x,z,type:lootTypes[i%4][0],taken:false})}
+const lootToast=document.querySelector('#lootToast');
+function toast(msg){lootToast.textContent=msg;lootToast.style.display='block';clearTimeout(window._lootToastTimer);window._lootToastTimer=setTimeout(()=>lootToast.style.display='none',1800)}
+function interactNearby(){const door=houseDoors.find(d=>!d.open&&Math.hypot(player.position.x-d.x,player.position.z-d.z)<3.5)||houseDoors.find(d=>d.open&&Math.hypot(player.position.x-d.x,player.position.z-d.z)<3.5);if(door){door.open=!door.open;door.group.rotation.y=door.open?-1.15:0;toast(door.open?'DOOR OPEN':'DOOR CLOSED');return}const item=lootItems.find(o=>!o.taken&&Math.hypot(player.position.x-o.x,player.position.z-o.z)<3.2);if(item){item.taken=true;scene.remove(item.group);lootCollected++;document.querySelector('#lootCount').textContent=lootCollected;toast('COLLECTED: '+item.type);return}toast('MOVE CLOSER TO A DOOR OR LOOT CRATE')}
+
+let started=false,moveX=0,moveZ=0,yVel=0,camYaw=0,camPitch=.18,sensitivity=1,sprinting=false,crouching=false,aiming=false,lootCollected=0,activeEmote='',emoteUntil=0;const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interactNearby()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null;
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
@@ -147,7 +180,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
 if(started){
  const followOffsets=[[-2.2,2.8],[2.2,3.8],[-3.2,5.2]];
  squad.forEach((mate,i)=>{const o=followOffsets[i],fx=player.position.x+o[0]*Math.cos(camYaw)+o[1]*Math.sin(camYaw),fz=player.position.z-o[0]*Math.sin(camYaw)+o[1]*Math.cos(camYaw);mate.position.x=THREE.MathUtils.lerp(mate.position.x,fx,.035);mate.position.z=THREE.MathUtils.lerp(mate.position.z,fz,.035);mate.position.y=height(mate.position.x,mate.position.z);mate.rotation.y=player.rotation.y;});
- let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=crouching?3.2:(sprinting?10:7);const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-54,54);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-54,54);player.position.y=height(player.position.x,player.position.z);if(l>.08){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
+ let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=crouching?3.2:(sprinting?10:7);const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-82,82);player.position.y=height(player.position.x,player.position.z);if(l>.08){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(activeEmote&&now<emoteUntil){const pulse=Math.sin(now*.012);if(activeEmote==='wave'){armR.rotation.x=-2.3+Math.sin(now*.02)*.35;armR.rotation.z=-.6}else if(activeEmote==='dance'){armL.rotation.z=pulse*.9;armR.rotation.z=-pulse*.9;torso.rotation.z=pulse*.12}else if(activeEmote==='cheer'){armL.rotation.x=-2.7;armR.rotation.x=-2.7}else if(activeEmote==='clap'){armL.rotation.x=-1.2;armR.rotation.x=-1.2}}else if(activeEmote){activeEmote='';armR.rotation.z=armL.rotation.z=torso.rotation.z=0;document.querySelector('#hint').textContent='WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE'}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
 const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);renderer.render(scene,camera)}
 requestAnimationFrame(loop);
 addEventListener('resize',sizeGame);
