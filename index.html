@@ -115,7 +115,7 @@ canvas.addEventListener('pointermove',e=>{if(e.pointerId===lookId){angle-=(e.cli
 canvas.addEventListener('pointerup',()=>lookId=null);canvas.addEventListener('pointercancel',()=>lookId=null);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')shoot()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let last=performance.now();
-function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(!gameOver){
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(!gameOver&&gameStarted){
  fireCooldown=Math.max(0,fireCooldown-dt);let kx=(keys.d?1:0)-(keys.a?1:0),ky=(keys.s?1:0)-(keys.w?1:0);let x=moveX+kx,y=moveY+ky;let len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
  let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)),right=new THREE.Vector3(forward.z,0,-forward.x);player.position.addScaledVector(right,x*8*dt);player.position.addScaledVector(forward,-y*8*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-68,68);player.position.z=THREE.MathUtils.clamp(player.position.z,-68,68);player.rotation.y=angle;
  for(const ally of allies){const side=(ally.slot-1)*1.5;const targetPos=player.position.clone().add(new THREE.Vector3(-Math.sin(angle)*3+Math.cos(angle)*side,0,-Math.cos(angle)*3-Math.sin(angle)*side));ally.mesh.position.lerp(targetPos,.045);ally.mesh.rotation.y=angle}
