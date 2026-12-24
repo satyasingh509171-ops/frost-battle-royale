@@ -249,7 +249,7 @@ const lobbyDescriptions={
 document.querySelectorAll('.lobbyNav').forEach(btn=>btn.addEventListener('click',()=>openLobbyInfo(btn.textContent.trim().replace(/^[^A-Z]+/,'').trim(),lobbyDescriptions[btn.textContent.trim().replace(/^[^A-Z]+/,'').trim()]||'This lobby section is ready as a preview.')));
 document.querySelectorAll('.lobbyBottom button').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.lobbyPanel;openLobbyInfo(k,lobbyDescriptions[k]||'This section is a preview.')}));
 document.querySelectorAll('.lobbyFriend').forEach((friend,i)=>{if(i===0)return;friend.style.cursor='pointer';friend.addEventListener('click',()=>openLobbyInfo('FRIEND INVITE',friend.textContent.trim()+' is a sample friend entry. Real friend invites will work after online multiplayer is connected.'))});
-document.querySelector('#lobbyEmoteBtn').addEventListener('click',()=>{document.querySelector('#lobby').style.display='none';document.querySelector('#emotePanel').style.display='grid';document.querySelector('#hint').textContent='Choose an emote, then press START MATCH in the lobby when ready.'});
+document.querySelector('#lobbyEmoteBtn').addEventListener('click',()=>{document.querySelector('#emotePanel').style.display='grid';document.querySelector('#hint').textContent='Choose an emote, then press START MATCH in the lobby when ready.'});
 
 /* Supply crates are scattered around the expanded island */
 const lootItems=[];const lootTypes=[['SUPPLY',0xd6a84c],['MED KIT',0x4bc47a],['SHIELD',0x4c9bd6],['COINS',0xd8c45b]];
