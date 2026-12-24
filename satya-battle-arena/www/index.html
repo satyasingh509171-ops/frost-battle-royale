@@ -352,7 +352,7 @@ function sfx(kind){
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>sfx('ui')));
 document.querySelector('#masterVolume').addEventListener('input',e=>{masterLevel=Number(e.target.value)/100;if(masterGain)masterGain.gain.value=masterLevel;document.querySelector('#masterValue').textContent=e.target.value+'%'});
 document.querySelector('#effectsVolume').addEventListener('input',e=>{effectsLevel=Number(e.target.value)/100;if(effectsGain)effectsGain.gain.value=effectsLevel;document.querySelector('#effectsValue').textContent=e.target.value+'%'});
-document.querySelector('#musicVolume').addEventListener('input',e=>{document.querySelector('#musicValue').textContent=e.target.value+'%';if(Number(e.target.value)>0)toast('BACKGROUND MUSIC IS NOT ADDED YET')});
+
 document.querySelector('#soundTest').addEventListener('click',()=>{tone(520,.12,'sine',.1,760);setTimeout(()=>tone(760,.14,'sine',.08,980),140)});
 document.querySelector('#fire').addEventListener('click',()=>sfx('fire'));
 document.querySelector('#jump').addEventListener('click',()=>sfx('jump'));
