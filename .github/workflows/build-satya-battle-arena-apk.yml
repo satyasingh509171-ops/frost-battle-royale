@@ -32,6 +32,7 @@ jobs:
       - name: Install Capacitor
         run: |
           npm install --prefix satya-battle-arena
+          npm install --prefix satya-battle-arena @capacitor/android@^7.4.3
           cd satya-battle-arena
           npx cap add android
           npx cap sync android
