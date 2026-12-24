@@ -16,7 +16,7 @@
 .actions{display:flex;gap:12px;align-items:end;pointer-events:auto}.action{border:1px solid #b7ecff;background:#12334ddd;color:white;border-radius:50%;width:68px;height:68px;font-weight:bold;font-size:12px;box-shadow:0 0 15px #4acaff44;touch-action:none}.action.fire{width:82px;height:82px;background:#a83232dd;border-color:#ffb5a8}
 #message{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(22px,5vw,42px);font-weight:900;text-align:center;text-shadow:0 3px 12px #000;display:none}
 #restart{pointer-events:auto;display:none;position:absolute;top:58%;left:50%;transform:translateX(-50%);padding:13px 24px;border:0;border-radius:10px;background:#5bd6ff;color:#062035;font-weight:900}
-#credit{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10px;color:#c9eaff99}
+#credit{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10px;color:#c9eaff99}\n#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;opacity:.9}\n#crosshair:before,#crosshair:after{content:'';position:absolute;background:#eaffff;box-shadow:0 0 5px #000}\n#crosshair:before{width:2px;height:22px;left:10px;top:0}\n#crosshair:after{height:2px;width:22px;top:10px;left:0}\n#teamTag{position:absolute;top:62px;left:12px;background:#071a2acc;border:1px solid #7bdcff88;border-radius:8px;padding:6px 9px;font-size:11px;font-weight:800}
 @media(min-width:800px){#controls{padding:0 5vw}#stick{width:130px;height:130px}#knob{left:38px;top:38px}.action{width:76px;height:76px}}
 
 #lobby{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,#04101dcc,#071c2a99 55%,#07101dcc);pointer-events:auto}
@@ -48,7 +48,7 @@
   <button id="startMatch">START MATCH</button>
   <div class="lobby-note">16:9 LANDSCAPE · 3D BATTLE ARENA</div>
  </div></div>
-\n <div id="help">Move: joystick / WASD · Aim: drag screen · Shoot: FIRE</div>
+ <div id="teamTag">MODE: SOLO</div><div id="crosshair"></div><div id="help">Move: joystick / WASD · Aim: drag screen · Hold FIRE to shoot</div>
  <div id="message"></div><button id="restart">PLAY AGAIN</button>
  <div id="controls"><div id="stick"><div id="knob"></div></div><div class="actions"><button class="action" id="heal">HEAL<br>+25</button><button class="action fire" id="fire">FIRE</button></div></div>
  <div id="credit">SATYA GAMES · Browser prototype</div>
@@ -89,18 +89,18 @@ const allies=[];
 for(let i=0;i<3;i++){const gender=i===1?'girl':i===2?'boy':'girl';const colors=[0x27a66b,0xd28a35,0x7654c8];const mesh=makeFighter(gender,colors[i]);scene.add(mesh);allies.push({mesh,slot:i})}
 const bots=[];for(let i=0;i<8;i++){let b=makeFighter('boy',0xc43b48);let a=i/8*Math.PI*2;b.position.set(Math.cos(a)*22,0,Math.sin(a)*22);scene.add(b);bots.push({mesh:b,hp:100,attack:0,alive:true})}
 const zone=new THREE.Mesh(new THREE.RingGeometry(35.2,35.7,96),new THREE.MeshBasicMaterial({color:0x38bfff,side:THREE.DoubleSide}));zone.rotation.x=-Math.PI/2;zone.position.y=.08;scene.add(zone);
-let hp=100,elims=0,angle=0,moveX=0,moveY=0,gameOver=false,gameStarted=false,squadMode=false,healUsed=false,fireCooldown=0,zoneRadius=36,zoneClock=0;
+let hp=100,elims=0,angle=0,moveX=0,moveY=0,gameOver=false,gameStarted=false,squadMode=false,healUsed=false,fireCooldown=0,zoneRadius=36,zoneClock=0,fireHeld=false;
 const hpEl=document.querySelector('#hp'),health=document.querySelector('#health'),elimEl=document.querySelector('#elims'),botsEl=document.querySelector('#bots'),zoneEl=document.querySelector('#zone'),msg=document.querySelector('#message'),restart=document.querySelector('#restart');
 
 const lobbyEl=document.querySelector('#lobby'),soloBtn=document.querySelector('#soloMode'),squadBtn=document.querySelector('#squadMode');
-function chooseMode(squad){squadMode=squad;soloBtn.classList.toggle('selected',!squad);squadBtn.classList.toggle('selected',squad)}
+function chooseMode(squad){squadMode=squad;soloBtn.classList.toggle('selected',!squad);squadBtn.classList.toggle('selected',squad);document.querySelector('#teamTag').textContent=squad?'MODE: SQUAD 4 · 4 TEAM MEMBERS':'MODE: SOLO · 1 PLAYER'}
 soloBtn.addEventListener('click',()=>chooseMode(false));
 squadBtn.addEventListener('click',()=>chooseMode(true));
-document.querySelector('#startMatch').addEventListener('click',()=>{gameStarted=true;lobbyEl.style.display='none';allies.forEach(a=>{a.mesh.visible=squadMode});document.querySelector('#bots').textContent='BOTS: 8';});
-\nfunction updateHud(){hpEl.textContent='HP '+Math.max(0,Math.ceil(hp));health.style.width=Math.max(0,hp)+'%';elimEl.textContent=elims;botsEl.textContent='BOTS: '+bots.filter(b=>b.alive).length}
+document.querySelector('#startMatch').addEventListener('click',()=>{gameStarted=true;lobbyEl.style.display='none';allies.forEach(a=>{a.mesh.visible=squadMode});document.querySelector('#teamTag').textContent=squadMode?'SQUAD 4 · YOU + 3 TEAMMATES':'SOLO MODE';document.querySelector('#bots').textContent='BOTS: 8';});
+function updateHud(){hpEl.textContent='HP '+Math.max(0,Math.ceil(hp));health.style.width=Math.max(0,hp)+'%';elimEl.textContent=elims;botsEl.textContent='BOTS: '+bots.filter(b=>b.alive).length}
 function endGame(win){gameOver=true;msg.style.display='block';msg.textContent=win?'VICTORY ROYALE!':'YOU WERE ELIMINATED';restart.style.display='block'}
 function shoot(){if(gameOver||fireCooldown>0)return;fireCooldown=.28;let target=null,best=.35;let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));for(const b of bots){if(!b.alive)continue;let d=new THREE.Vector3().subVectors(b.mesh.position,player.position);let dist=d.length();d.y=0;d.normalize();let dot=forward.dot(d);if(dot>best&&dist<32){best=dot;target=b}}if(target){target.hp-=42;if(target.hp<=0){target.alive=false;scene.remove(target.mesh);elims++;updateHud();if(!bots.some(b=>b.alive))endGame(true)}}}
-document.querySelector('#fire').addEventListener('click',e=>{e.preventDefault();shoot()});
+const fireBtn=document.querySelector('#fire');fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;shoot()});fireBtn.addEventListener('pointerup',()=>fireHeld=false);fireBtn.addEventListener('pointercancel',()=>fireHeld=false);fireBtn.addEventListener('pointerleave',()=>fireHeld=false);
 document.querySelector('#heal').addEventListener('pointerdown',e=>{e.preventDefault();if(!healUsed&&!gameOver&&hp>0){hp=Math.min(100,hp+25);healUsed=true;document.querySelector('#heal').textContent='USED';updateHud()}});
 restart.onclick=()=>location.reload();
 let stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),stickId=null;
@@ -116,7 +116,7 @@ canvas.addEventListener('pointerup',()=>lookId=null);canvas.addEventListener('po
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')shoot()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let last=performance.now();
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(!gameOver&&gameStarted){
- fireCooldown=Math.max(0,fireCooldown-dt);let kx=(keys.d?1:0)-(keys.a?1:0),ky=(keys.s?1:0)-(keys.w?1:0);let x=moveX+kx,y=moveY+ky;let len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
+ fireCooldown=Math.max(0,fireCooldown-dt);if(fireHeld)shoot();let kx=(keys.d?1:0)-(keys.a?1:0),ky=(keys.s?1:0)-(keys.w?1:0);let x=moveX+kx,y=moveY+ky;let len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
  let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)),right=new THREE.Vector3(forward.z,0,-forward.x);player.position.addScaledVector(right,x*8*dt);player.position.addScaledVector(forward,-y*8*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-68,68);player.position.z=THREE.MathUtils.clamp(player.position.z,-68,68);player.rotation.y=angle;
  for(const ally of allies){const side=(ally.slot-1)*1.5;const targetPos=player.position.clone().add(new THREE.Vector3(-Math.sin(angle)*3+Math.cos(angle)*side,0,-Math.cos(angle)*3-Math.sin(angle)*side));ally.mesh.position.lerp(targetPos,.045);ally.mesh.rotation.y=angle}
  for(const b of bots){if(!b.alive)continue;let dir=new THREE.Vector3().subVectors(player.position,b.mesh.position);let dist=dir.length();if(dist>1.8){dir.normalize();b.mesh.position.addScaledVector(dir,2.15*dt);b.mesh.rotation.y=Math.atan2(dir.x,dir.z)}else{b.attack-=dt;if(b.attack<=0){hp-=7;b.attack=1.15;updateHud();if(hp<=0)endGame(false)}}}
