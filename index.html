@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FROST BATTLE ROYALE 3D | SATYA GAMES</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;font-family:Arial,sans-serif;color:#fff;touch-action:none}
+#game{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none}
+.top{display:flex;justify-content:space-between;padding:12px;gap:8px}.panel{background:#071a2acc;border:1px solid #7bdcff88;border-radius:12px;padding:9px 12px;box-shadow:0 0 16px #37bfff33;font-weight:700;font-size:13px}
+#healthbar{width:130px;height:8px;background:#49343c;border-radius:9px;margin-top:6px;overflow:hidden}#health{height:100%;width:100%;background:linear-gradient(90deg,#37e69a,#b8ff72)}
+#help{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-size:12px;color:#d8f5ff;text-shadow:0 2px 4px #000;text-align:center;white-space:nowrap}
+#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+#stick{width:116px;height:116px;border-radius:50%;background:#c7f1ff22;border:2px solid #a6eaff88;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#a8eaff99;border:2px solid #e4faff}
+.actions{display:flex;gap:12px;align-items:end;pointer-events:auto}.action{border:1px solid #b7ecff;background:#12334ddd;color:white;border-radius:50%;width:68px;height:68px;font-weight:bold;font-size:12px;box-shadow:0 0 15px #4acaff44;touch-action:none}.action.fire{width:82px;height:82px;background:#a83232dd;border-color:#ffb5a8}
+#message{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(22px,5vw,42px);font-weight:900;text-align:center;text-shadow:0 3px 12px #000;display:none}
+#restart{pointer-events:auto;display:none;position:absolute;top:58%;left:50%;transform:translateX(-50%);padding:13px 24px;border:0;border-radius:10px;background:#5bd6ff;color:#062035;font-weight:900}
+#credit{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10px;color:#c9eaff99}
+@media(min-width:800px){#controls{padding:0 5vw}#stick{width:130px;height:130px}#knob{left:38px;top:38px}.action{width:76px;height:76px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top">
+  <div class="panel">FROST BATTLE ROYALE 3D<div id="healthbar"><div id="health"></div></div><small id="hp">HP 100</small></div>
+  <div class="panel">ELIMS: <span id="elims">0</span><br><small id="bots">BOTS: 8</small></div>
+  <div class="panel" id="zone">FROST ZONE: SAFE</div>
+ </div>
+ <div id="help">Move: joystick / WASD · Aim: drag screen · Shoot: FIRE</div>
+ <div id="message"></div><button id="restart">PLAY AGAIN</button>
+ <div id="controls"><div id="stick"><div id="knob"></div></div><div class="actions"><button class="action" id="heal">HEAL<br>+25</button><button class="action fire" id="fire">FIRE</button></div></div>
+ <div id="credit">SATYA GAMES · Browser prototype</div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+renderer.setClearColor(0x9bc9df);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9df);scene.fog=new THREE.Fog(0x9bc9df,35,105);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+scene.add(new THREE.HemisphereLight(0xdff6ff,0x526b82,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-15,30,12);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const snow=mat(0xe4f5ff),ice=mat(0x7cb8d4),dark=mat(0x172b43),blue=mat(0x29b9ee),red=mat(0xd94a54),gold=mat(0xffd166);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),snow);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(150,60,0x9dc9dc,0xc3e3ef);grid.position.y=.025;scene.add(grid);
+const obstacles=[];
+for(let i=0;i<34;i++){let x=(Math.random()-.5)*76,z=(Math.random()-.5)*76;if(Math.hypot(x,z)<9)continue;let w=1.5+Math.random()*3,h=1.5+Math.random()*4,d=1.5+Math.random()*3;let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),i%3?ice:dark);m.position.set(x,h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push(m)}
+function makeFighter(color){let g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.85,4,8),mat(color));body.position.y=1.05;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0xffd7bd));head.position.y=1.92;g.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.25),dark);pack.position.set(0,1.15,-.43);g.add(pack);return g}
+const player=makeFighter(0x168fbd);scene.add(player);player.position.set(0,0,0);
+const bots=[];for(let i=0;i<8;i++){let b=makeFighter(0xc43b48);let a=i/8*Math.PI*2;b.position.set(Math.cos(a)*22,0,Math.sin(a)*22);scene.add(b);bots.push({mesh:b,hp:100,attack:0,alive:true})}
+const zone=new THREE.Mesh(new THREE.RingGeometry(35.2,35.7,96),new THREE.MeshBasicMaterial({color:0x38bfff,side:THREE.DoubleSide}));zone.rotation.x=-Math.PI/2;zone.position.y=.08;scene.add(zone);
+let hp=100,elims=0,angle=0,moveX=0,moveY=0,gameOver=false,healUsed=false,fireCooldown=0,zoneRadius=36,zoneClock=0;
+const hpEl=document.querySelector('#hp'),health=document.querySelector('#health'),elimEl=document.querySelector('#elims'),botsEl=document.querySelector('#bots'),zoneEl=document.querySelector('#zone'),msg=document.querySelector('#message'),restart=document.querySelector('#restart');
+function updateHud(){hpEl.textContent='HP '+Math.max(0,Math.ceil(hp));health.style.width=Math.max(0,hp)+'%';elimEl.textContent=elims;botsEl.textContent='BOTS: '+bots.filter(b=>b.alive).length}
+function endGame(win){gameOver=true;msg.style.display='block';msg.textContent=win?'VICTORY ROYALE!':'YOU WERE ELIMINATED';restart.style.display='block'}
+function shoot(){if(gameOver||fireCooldown>0)return;fireCooldown=.28;let target=null,best=.96;let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));for(const b of bots){if(!b.alive)continue;let d=new THREE.Vector3().subVectors(b.mesh.position,player.position);let dist=d.length();d.y=0;d.normalize();let dot=forward.dot(d);if(dot>best&&dist<32){best=dot;target=b}}if(target){target.hp-=42;if(target.hp<=0){target.alive=false;scene.remove(target.mesh);elims++;updateHud();if(!bots.some(b=>b.alive))endGame(true)}}}
+document.querySelector('#fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+document.querySelector('#heal').addEventListener('pointerdown',e=>{e.preventDefault();if(!healUsed&&!gameOver&&hp>0){hp=Math.min(100,hp+25);healUsed=true;document.querySelector('#heal').textContent='USED';updateHud()}});
+restart.onclick=()=>location.reload();
+let stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),stickId=null;
+function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}moveX=dx/max;moveY=dy/max;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});
+function resetStick(){stickId=null;moveX=moveY=0;knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+let lookId=null,lastX=0;
+canvas.addEventListener('pointerdown',e=>{if(e.clientY<innerHeight-145){lookId=e.pointerId;lastX=e.clientX;canvas.setPointerCapture(lookId)}});
+canvas.addEventListener('pointermove',e=>{if(e.pointerId===lookId){angle-=(e.clientX-lastX)*.008;lastX=e.clientX}});
+canvas.addEventListener('pointerup',()=>lookId=null);canvas.addEventListener('pointercancel',()=>lookId=null);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')shoot()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(!gameOver){
+ fireCooldown=Math.max(0,fireCooldown-dt);let kx=(keys.d?1:0)-(keys.a?1:0),ky=(keys.s?1:0)-(keys.w?1:0);let x=moveX+kx,y=moveY+ky;let len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
+ let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)),right=new THREE.Vector3(forward.z,0,-forward.x);player.position.addScaledVector(right,x*8*dt);player.position.addScaledVector(forward,-y*8*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-68,68);player.position.z=THREE.MathUtils.clamp(player.position.z,-68,68);player.rotation.y=angle;
+ for(const b of bots){if(!b.alive)continue;let dir=new THREE.Vector3().subVectors(player.position,b.mesh.position);let dist=dir.length();if(dist>1.8){dir.normalize();b.mesh.position.addScaledVector(dir,2.15*dt);b.mesh.rotation.y=Math.atan2(dir.x,dir.z)}else{b.attack-=dt;if(b.attack<=0){hp-=7;b.attack=1.15;updateHud();if(hp<=0)endGame(false)}}}
+ zoneClock+=dt;if(zoneClock>13){zoneClock=0;zoneRadius=Math.max(13,zoneRadius-3);zone.scale.setScalar(zoneRadius/36)}
+ zone.position.set(0,.08,0);if(Math.hypot(player.position.x,player.position.z)>zoneRadius){hp-=5*dt;updateHud();zoneEl.textContent='OUTSIDE ZONE!';if(hp<=0)endGame(false)}else zoneEl.textContent='FROST ZONE: '+Math.round(zoneRadius)+'m';
+ }
+ let camOffset=new THREE.Vector3(Math.sin(angle)*-7,4.4,Math.cos(angle)*-7);let desired=player.position.clone().add(camOffset);camera.position.lerp(desired,.12);camera.lookAt(player.position.x,1.3,player.position.z);
+ renderer.render(scene,camera)}
+requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateHud();
+</script>
+</body></html>
