@@ -1,0 +1,50 @@
+name: Build SATYA BATTLE ARENA APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "satya-battle-arena/**"
+      - ".github/workflows/build-satya-battle-arena-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Capacitor
+        run: |
+          npm install --prefix satya-battle-arena
+          cd satya-battle-arena
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd satya-battle-arena/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SATYA-BATTLE-ARENA-debug-APK
+          path: satya-battle-arena/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
