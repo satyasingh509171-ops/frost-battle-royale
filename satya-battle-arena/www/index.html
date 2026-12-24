@@ -28,20 +28,34 @@
 #start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
 @media(min-width:800px){#joystick{opacity:.55}.action{opacity:.75}}
 
-#lobby{pointer-events:auto;position:absolute;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px;background:linear-gradient(135deg,#061713c9,#0c3028b8 60%,#071713d4);text-align:center;overflow:auto}
-#lobby h2{margin:0;color:#9ff3c8;font-size:clamp(20px,3vw,30px);letter-spacing:2px}#lobby .sub{font-size:11px;color:#d6e9df;letter-spacing:1px}
-#characterChoices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.characterCard{width:clamp(112px,17vw,160px);min-height:116px;border:2px solid #6c9985;border-radius:14px;background:#12352ee8;color:white;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:800}
-.characterCard.selected{border-color:#9ff3c8;background:#235943;box-shadow:0 0 18px #8ff0c366}.charIcon{font-size:35px}.characterCard small{font-size:10px;color:#c9e5d8;font-weight:500}
-#lobbySquad{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}.lobbyMate{min-width:95px;padding:7px 9px;border-radius:8px;border:1px solid #6b9c85;background:#0c2924;color:#fff;font-size:10px}.lobbyMate b{display:block;color:#9ff3c8;font-size:11px;margin-bottom:3px}
-#start{position:static;transform:none;background:#9ff3c8;color:#10231d;border:0;padding:13px 28px;border-radius:10px;font-weight:900;letter-spacing:1px}
-#lobby .note{font-size:10px;color:#b7cec2;max-width:520px;line-height:1.5}
-#lobbyTools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.lobbyTool{border:1px solid #8dc7a8;background:#102f29;color:#eafff2;border-radius:8px;padding:8px 12px;font-weight:800;font-size:10px}
-#outfitPicker{display:flex;gap:5px;max-width:min(680px,94vw);overflow-x:auto;padding:5px}
-.outfitPick{min-width:58px;border:1px solid #6b9c85;background:#102b24;color:white;border-radius:8px;padding:6px 4px;font-size:9px}
-.outfitPick.selected{border:2px solid #a7ffd0;background:#245b42}
-.outfitSwatch{display:block;height:17px;border-radius:4px;margin-bottom:4px}
+#lobby{pointer-events:auto;position:absolute;inset:0;z-index:10;display:none;flex-direction:column;gap:0;padding:0;background:radial-gradient(ellipse at 52% 38%,#3184a6 0%,#164a69 38%,#071a35 100%);color:#fff;text-align:center;overflow:hidden;font-family:Arial,sans-serif}
+#lobby:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04142c33 0%,#0a214544 50%,#071323d9 100%),radial-gradient(ellipse at 50% 70%,#f6c35b55,transparent 40%);pointer-events:none}
+.lobbyTop{position:relative;z-index:1;height:54px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#06152be8;border-bottom:1px solid #8bbce766}
+.lobbyBrand{font-weight:1000;letter-spacing:1.5px;font-size:clamp(14px,2vw,23px);color:#fff;text-shadow:0 2px 8px #39a7ff}.lobbyProfile{font-size:clamp(9px,1.2vw,13px);text-align:left;color:#e6f2ff}.lobbyCurrencies{display:flex;gap:clamp(8px,2vw,25px);font-size:clamp(10px,1.3vw,15px);font-weight:900;color:#fff}
+.lobbyBody{position:relative;z-index:1;display:grid;grid-template-columns:minmax(100px,15%) 1fr minmax(110px,15%);gap:10px;flex:1;min-height:0;padding:10px}
+.lobbyLeft,.lobbyRight{display:flex;flex-direction:column;gap:8px;align-items:stretch;justify-content:center}
+.lobbyNav{border:1px solid #a6d8ff66;background:linear-gradient(100deg,#071b36eF,#174d75d9);color:white;text-align:left;border-radius:7px;padding:clamp(7px,1.2vw,13px);font-weight:900;font-size:clamp(9px,1.1vw,13px);box-shadow:0 3px 12px #0005}
+.lobbyNav:first-child{background:linear-gradient(100deg,#6d35c9,#211c62)}
+.lobbyStage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border:1px solid #9fd5ff44;border-radius:12px;background:linear-gradient(180deg,#a4dcff12,#05152c22);box-shadow:inset 0 0 70px #65baff22}
+.lobbyStage:before{content:"";position:absolute;inset:5% 8% 0;background:linear-gradient(145deg,#9de3ff22,#ffffff04 45%,#ffc65a1a);clip-path:polygon(8% 25%,35% 0,72% 7%,100% 35%,90% 100%,0 100%);pointer-events:none}
+#lobby h2{position:relative;margin:0 0 4px;color:#fff;font-size:clamp(15px,2.1vw,25px);letter-spacing:2px;text-shadow:0 2px 12px #000}
+#lobby .sub{position:relative;font-size:clamp(8px,1vw,11px);color:#d6edff;letter-spacing:1.2px}
+#characterChoices{position:relative;display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.characterCard{width:clamp(75px,11vw,120px);min-height:70px;border:1px solid #b4dcff88;border-radius:10px;background:linear-gradient(160deg,#1a4b70ed,#071b38ed);color:white;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:900;font-size:clamp(8px,1vw,11px)}
+.characterCard.selected{border:2px solid #ffe28b;background:linear-gradient(160deg,#80602b,#183b5a);box-shadow:0 0 18px #ffda7c66}.charIcon{font-size:clamp(23px,4vw,43px)}.characterCard small{font-size:9px;color:#d5eaff;font-weight:500}
+#lobbySquad{position:relative;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:7px 0}.lobbyMate{min-width:clamp(58px,9vw,95px);padding:6px 8px;border-radius:7px;border:1px solid #b9dfff88;background:#061a33d9;color:#fff;font-size:clamp(8px,.9vw,10px)}.lobbyMate b{display:block;color:#ffe08a;font-size:clamp(9px,1vw,11px);margin-bottom:3px}
+#start{position:relative;transform:none;background:linear-gradient(180deg,#ffe36c,#f0a51b);color:#182338;border:1px solid #fff1a7;padding:clamp(10px,1.4vw,15px) clamp(25px,5vw,60px);border-radius:9px;font-weight:1000;letter-spacing:1.5px;font-size:clamp(13px,1.6vw,19px);box-shadow:0 4px 18px #0008}
+#lobby .note{font-size:9px;color:#c8def1;max-width:520px;line-height:1.4}
+#lobbyTools{position:relative;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px}
+.lobbyTool{border:1px solid #9bcfff88;background:#102f50e8;color:#eaffff;border-radius:7px;padding:7px 10px;font-weight:800;font-size:9px}
+#outfitPicker{position:relative;display:flex;gap:5px;max-width:95%;overflow-x:auto;padding:4px}
+.outfitPick{min-width:48px;border:1px solid #91c9ed88;background:#102b48;color:white;border-radius:7px;padding:5px 4px;font-size:8px}
+.outfitPick.selected{border:2px solid #ffdf78;background:#745525}
+.outfitSwatch{display:block;height:13px;border-radius:4px;margin-bottom:3px}
+.lobbyFriend{border:1px solid #a6d8ff66;background:#071b36df;border-radius:8px;padding:8px 5px;font-size:clamp(8px,1vw,11px);text-align:left}.lobbyFriend b{color:#ffe08a;display:block}
+.lobbyBottom{position:relative;z-index:1;min-height:43px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 13px;background:#06152beF;border-top:1px solid #8bbce766;font-size:clamp(8px,1vw,11px);color:#d9ecff}
+.lobbyBottom span{white-space:nowrap}
+@media(max-width:620px){.lobbyBody{grid-template-columns:82px 1fr 82px;gap:5px;padding:6px}.lobbyTop{height:42px;padding:0 7px}.lobbyLeft,.lobbyRight{gap:5px}.lobbyNav{padding:7px 4px}.lobbyBottom{padding:5px 7px}.lobbyProfile{display:none}#lobbySquad{gap:3px}.lobbyMate{min-width:48px;padding:4px}}
 #invitePanel{display:none;position:absolute;z-index:15;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,88vw);background:#08241ff5;border:1px solid #9ff3c8;border-radius:14px;padding:16px;color:white;text-align:center}
 #inviteCode{font-size:22px;letter-spacing:4px;color:#a7ffd0;font-weight:900;padding:10px}
 #invitePanel button{border:0;border-radius:8px;padding:9px 13px;margin:4px;font-weight:800}
@@ -78,7 +92,20 @@
  <button id="avatarBtn">AVATAR: MALE</button>
  <div id="squadPanel"><div class="squadMember"><b>YOU</b> Squad Leader</div><div class="squadMember"><b>02</b> Teammate</div><div class="squadMember"><b>03</b> Teammate</div><div class="squadMember"><b>04</b> Teammate</div></div>
  <div id="introScreen"><div id="introLogo">SATYA BATTLE ARENA</div><div id="introTag">ISLAND DEPLOYMENT</div><div id="introLine"></div><div class="sub">PREPARING YOUR SQUAD LOBBY</div></div>
- <div id="lobby"><h2>SATYA BATTLE ARENA</h2><div class="sub">CHOOSE YOUR CHARACTER</div><div id="characterChoices"><button class="characterCard selected" data-avatar="male"><span class="charIcon">🧑</span>MALE AVATAR<small>Assault Scout</small></button><button class="characterCard" data-avatar="female"><span class="charIcon">👩</span>FEMALE AVATAR<small>Island Ranger</small></button></div><div class="sub">CHOOSE OUTFIT · 9 SETS EACH</div><div id="outfitPicker"></div><div class="sub">YOUR 4-PLAYER LOBBY</div><div id="lobbySquad"><div class="lobbyMate"><b>🧑 01 · YOU</b>Squad Leader · READY</div><div class="lobbyMate"><b>🧑 02 · NOVA</b>Practice teammate</div><div class="lobbyMate"><b>👩 03 · BLAZE</b>Practice teammate</div><div class="lobbyMate"><b>👩 04 · MIRA</b>Practice teammate</div></div><div id="lobbyTools"><button class="lobbyTool" id="inviteBtn">INVITE FRIENDS</button><button class="lobbyTool" id="lobbyEmoteBtn">TRY EMOTES</button></div><button id="start">START SQUAD MATCH</button><div class="note">3 practice teammates are computer players. Room code is for the lobby preview only; online friend joining needs multiplayer servers.</div></div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Room code is a preview only. Online friend joining is not connected yet.</div></div>
+ <div id="lobby">
+ <div class="lobbyTop"><div class="lobbyProfile">SATYA GAMES<br><b>Satya_Editz0</b></div><div class="lobbyBrand">SATYA BATTLE ARENA</div><div class="lobbyCurrencies"><span>🪙 125,680</span><span>💎 3,850</span></div></div>
+ <div class="lobbyBody">
+  <div class="lobbyLeft"><button class="lobbyNav">🛒 STORE</button><button class="lobbyNav">🏆 RANKED</button><button class="lobbyNav">🎟 SEASON PASS</button><button class="lobbyNav">📋 MISSIONS</button><button class="lobbyNav">🎁 EVENTS</button></div>
+  <div class="lobbyStage"><h2>SATYA BATTLE ARENA</h2><div class="sub">SQUAD LOBBY · ISLAND BASE</div>
+   <div id="characterChoices"><button class="characterCard selected" data-avatar="male"><span class="charIcon">🧑🏻‍🚀</span>MALE AVATAR<small>Assault Scout</small></button><button class="characterCard" data-avatar="female"><span class="charIcon">👩🏻‍🚀</span>FEMALE AVATAR<small>Island Ranger</small></button></div>
+   <div class="sub">CHOOSE OUTFIT · 9 SETS EACH</div><div id="outfitPicker"></div>
+   <div class="sub">YOUR 4-PLAYER SQUAD</div><div id="lobbySquad"><div class="lobbyMate"><b>🧑🏻‍🚀 01 · YOU</b>Squad Leader · READY</div><div class="lobbyMate"><b>🧑🏻‍🎤 02 · NOVA</b>Practice teammate</div><div class="lobbyMate"><b>👩🏻‍🚀 03 · BLAZE</b>Practice teammate</div><div class="lobbyMate"><b>👩🏻‍🎤 04 · MIRA</b>Practice teammate</div></div>
+   <div id="lobbyTools"><button class="lobbyTool" id="inviteBtn">＋ INVITE FRIENDS</button><button class="lobbyTool" id="lobbyEmoteBtn">EMOTES</button></div><button id="start">START SQUAD MATCH</button><div class="note">Practice teammates are computer players. Online friend joining will be added with multiplayer servers.</div>
+  </div>
+  <div class="lobbyRight"><div class="lobbyFriend"><b>ONLINE FRIENDS</b>RDX_Gamer　＋</div><div class="lobbyFriend">Miss_Riya♡　＋</div><div class="lobbyFriend">King_007　＋</div><div class="lobbyFriend">Queen_999　＋</div></div>
+ </div>
+ <div class="lobbyBottom"><span>🌐 WORLD CHAT · Team up and explore</span><span>VAULT　│　AVATAR　│　LOADOUT　│　SETTINGS</span><span>MODE: ISLAND TEST</span></div>
+</div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Room code is a preview only. Online friend joining is not connected yet.</div></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
