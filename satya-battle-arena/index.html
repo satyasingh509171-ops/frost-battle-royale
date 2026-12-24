@@ -4,9 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SATYA BATTLE ARENA</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8dc9d2;font-family:Arial,sans-serif;touch-action:none}
-#game{position:fixed;inset:0}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #14252b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071512;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}canvas{display:block;max-width:100%;max-height:100%}
+#hud{position:fixed;left:50%;top:50%;width:min(100vw,177.7778vh);height:min(56.25vw,100vh);transform:translate(-50%,-50%);overflow:hidden;pointer-events:none;color:white;text-shadow:0 2px 5px #14252b}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:20;background:#071512;color:white;align-items:center;justify-content:center;text-align:center;padding:28px;font-weight:800;letter-spacing:1px;font-size:20px}
+@media(orientation:portrait){#rotateNotice{display:flex}#hud{display:none}}
 .brand{position:absolute;top:14px;left:16px;font-weight:900;letter-spacing:2px;font-size:clamp(15px,2vw,24px)}
 .stats{position:absolute;top:14px;right:16px;text-align:right;font-size:12px;line-height:1.7}
 #hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:12px;background:#102b2bb0;padding:8px 12px;border-radius:20px;white-space:nowrap}
@@ -24,6 +26,7 @@
 </head>
 <body>
 <div id="game"></div>
+<div id="rotateNotice">PLEASE ROTATE YOUR PHONE<br>TO LANDSCAPE MODE (16:9)</div>
 <div id="hud">
  <div class="brand">SATYA <span style="color:#8ff0c3">BATTLE ARENA</span></div>
  <div class="stats">MODE: ISLAND TEST<br>PLAYERS: <span id="squadCount">1 / 4</span><br>FPS: <span id="fps">--</span></div>
@@ -38,8 +41,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bcbd0); scene.fog=new THREE.Fog(0x9bcbd0,85,230);
-const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+const GAME_ASPECT=16/9;const camera=new THREE.PerspectiveCamera(66,GAME_ASPECT,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); function sizeGame(){const w=Math.min(innerWidth,innerHeight*GAME_ASPECT),h=w/GAME_ASPECT;renderer.setSize(w,h);renderer.domElement.style.width=w+'px';renderer.domElement.style.height=h+'px';camera.aspect=GAME_ASPECT;camera.updateProjectionMatrix()} sizeGame(); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9f6ff,0x52613b,2));
 const sun=new THREE.DirectionalLight(0xfff0cf,2.5); sun.position.set(-45,75,35); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
@@ -127,5 +130,5 @@ if(started){
  let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=7;const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-54,54);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-54,54);player.position.y=height(player.position.x,player.position.z);if(l>.08){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
 const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);renderer.render(scene,camera)}
 requestAnimationFrame(loop);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',sizeGame);
 </script></body></html>
