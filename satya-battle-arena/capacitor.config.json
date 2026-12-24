@@ -1,0 +1,8 @@
+{
+  "appId": "com.satyagames.battlearena",
+  "appName": "SATYA BATTLE ARENA",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
