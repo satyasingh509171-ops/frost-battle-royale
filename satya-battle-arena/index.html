@@ -14,7 +14,8 @@
 #stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8;border:2px solid white}
 #actions{pointer-events:auto;position:absolute;right:22px;bottom:26px;display:flex;gap:12px;align-items:end}
 .action{border:1px solid #ffffffaa;background:#153a3dcc;color:white;border-radius:50%;width:62px;height:62px;font-weight:bold}
-#avatarBtn{pointer-events:auto;position:absolute;top:62px;left:16px;background:#102b2bdc;color:white;border:1px solid #9de6c4;border-radius:10px;padding:9px 12px;font-weight:800;font-size:11px;letter-spacing:.5px}\n#start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
+#avatarBtn{pointer-events:auto;position:absolute;top:62px;left:16px;background:#102b2bdc;color:white;border:1px solid #9de6c4;border-radius:10px;padding:9px 12px;font-weight:800;font-size:11px;letter-spacing:.5px}
+#start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
 @media(min-width:800px){#joystick{opacity:.55}.action{opacity:.75}}
 </style>
 </head>
@@ -26,7 +27,8 @@
  <div id="hint">WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE</div>
  <div id="joystick"><div id="stick"></div></div>
  <div id="actions"><button class="action" id="jump">JUMP</button><button class="action" id="look">LOOK</button></div>
- <button id="avatarBtn">AVATAR: MALE</button>\n <button id="start">ENTER ISLAND</button>
+ <button id="avatarBtn">AVATAR: MALE</button>
+ <button id="start">ENTER ISLAND</button>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -59,14 +61,24 @@ const player=new THREE.Group();scene.add(player);
 const skin=mat(0xb97852), shirt=mat(0x202b35), pants=mat(0x343d48), boots=mat(0x171c20), hair=mat(0x211b18);
 function sphere(parent,r,x,y,z,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 function limb(parent,a,b,r1,r2,m){const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),10),m);o.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.castShadow=true;parent.add(o);return o}
-const torso=sphere(player,.48,0,1.55,0,shirt);sphere(player,.25,0,2.25,0,skin);const hairCap=sphere(player,.28,0,2.43,-.015,hair);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.58,6,12),shirt);torso.position.set(0,1.58,0);torso.castShadow=true;player.add(torso);
+sphere(player,.29,0,1.08,0,pants);sphere(player,.105,0,2.02,0,skin);
+sphere(player,.25,0,2.27,0,skin);const hairCap=sphere(player,.28,0,2.45,-.015,hair);
+// Face details, shoulder shape and compact field backpack
+sphere(player,.045,-.095,2.29,.225,mat(0x241b17));sphere(player,.045,.095,2.29,.225,mat(0x241b17));
+const shoulderL=sphere(player,.2,-.36,1.82,0,shirt),shoulderR=sphere(player,.2,.36,1.82,0,shirt);
+const pack=box(0,1.55,-.39,.55,.78,.25,mat(0x34463d));pack.castShadow=true;
+const vest=box(0,1.58,.305,.48,.68,.08,mat(0x394a48));vest.castShadow=true;
+box(0,1.22,.36,.43,.12,.09,mat(0x9b8052));
 const armL=new THREE.Group(),armR=new THREE.Group(),legL=new THREE.Group(),legR=new THREE.Group();
 armL.position.set(-.29,1.82,0);armR.position.set(.29,1.82,0);legL.position.set(-.2,1.02,0);legR.position.set(.2,1.02,0);
 player.add(armL,armR,legL,legR);
-limb(armL,[0,0,0],[-.12,-.68,0],.14,.10,shirt);limb(armR,[0,0,0],[.12,-.68,0],.14,.10,shirt);
-sphere(armL,.105,-.12,-.68,0,skin);sphere(armR,.105,.12,-.68,0,skin);
-limb(legL,[0,0,0],[-.02,-.78,0],.17,.12,pants);limb(legR,[0,0,0],[.02,-.78,0],.17,.12,pants);
-box(-.2,.1,.05,.3,.2,.75,boots);box(.2,.1,.05,.3,.2,.75,boots);
+limb(armL,[0,0,0],[-.12,-.34,0],.14,.12,shirt);limb(armL,[-.12,-.34,0],[-.12,-.68,.015],.12,.085,skin);
+limb(armR,[0,0,0],[.12,-.34,0],.14,.12,shirt);limb(armR,[.12,-.34,0],[.12,-.68,.015],.12,.085,skin);
+sphere(armL,.105,-.12,-.68,.015,skin);sphere(armR,.105,.12,-.68,.015,skin);
+limb(legL,[0,0,0],[-.015,-.38,0],.17,.14,pants);limb(legL,[-.015,-.38,0],[-.02,-.78,.015],.14,.105,pants);
+limb(legR,[0,0,0],[.015,-.38,0],.17,.14,pants);limb(legR,[.015,-.38,0],[.02,-.78,.015],.14,.105,pants);
+const bootL=box(-.2,.1,.12,.3,.2,.55,boots),bootR=box(.2,.1,.12,.3,.2,.55,boots);
 const pony=sphere(player,.12,-.2,2.32,-.18,hair);pony.visible=false;
 const marker=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x0b2520,transparent:true,opacity:.28}));marker.rotation.x=-Math.PI/2;marker.position.y=.03;player.add(marker);
 let femaleStyle=false;
