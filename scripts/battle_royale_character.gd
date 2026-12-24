@@ -70,6 +70,7 @@ signal died                                                   # HP 0 hote hi
 @export var acceleration: float = 12.0      # zameen par kitni jaldi speed pakde
 @export var air_control: float = 3.0        # hawa me kitna control
 @export var mouse_sensitivity: float = 0.0025
+@export var use_mouse_look: bool = true   # false = third-person (web/mobile) style, mouse lock band
 
 @export_group("Crouch")
 @export var crouch_head_offset: float = 0.6  # crouch me camera kitna neeche
@@ -89,7 +90,7 @@ signal died                                                   # HP 0 hote hi
 # ---------------------------------------------------------------------------
 # 3. NODE REFS  (scene se automatic mil jaate hain)
 # ---------------------------------------------------------------------------
-@onready var head: Node3D = get_node_or_null("Head") as Node3D
+var head: Node3D = null   # _ready me "Head" node milta hai (ya subclass pehle de deta hai)
 
 
 # ---------------------------------------------------------------------------
@@ -115,13 +116,16 @@ var aura_root: Node3D               # aura ka pura group (sphere + light)
 func _ready() -> void:
 	hp = float(max_hp)
 
+	if head == null:
+		head = get_node_or_null("Head") as Node3D
 	if head:
 		_head_stand_y = head.position.y
 
 	_build_aura()   # glowing aura ek baar bana lo, baad me sirf on/off karna hai
 
-	# FPS style: mouse lock
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# FPS style: mouse lock (third-person mode me iski zaroorat nahi)
+	if use_mouse_look:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## Aura ka glowing sphere + green light script hi bana deta hai.
@@ -166,19 +170,20 @@ func _build_aura() -> void:
 # 6. INPUT  (mouse look + test key)
 # ---------------------------------------------------------------------------
 func _unhandled_input(event: InputEvent) -> void:
-	# Mouse se ghumna
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if head:
-			rotate_y(-event.relative.x * mouse_sensitivity)                  # left/right
-			head.rotate_x(-event.relative.y * mouse_sensitivity)             # up/down
-			head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85.0), deg_to_rad(85.0))
+	if use_mouse_look:
+		# Mouse se ghumna
+		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			if head:
+				rotate_y(-event.relative.x * mouse_sensitivity)                  # left/right
+				head.rotate_x(-event.relative.y * mouse_sensitivity)             # up/down
+				head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85.0), deg_to_rad(85.0))
 
-	# Esc se mouse free, phir left-click se wapas lock
-	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# Esc se mouse free, phir left-click se wapas lock
+		if event.is_action_pressed("ui_cancel"):
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 	# Testing ke liye: T dabao -> 20 damage (heal check karne ke liye)
 	if debug_damage_key and event is InputEventKey and event.pressed and not event.echo:

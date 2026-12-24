@@ -40,7 +40,7 @@ func _physics_process(delta):
         attack_timer -= delta
         if attack_timer <= 0:
             attack_timer = 1.0
-            main.player.health -= 7
+            main.player.take_damage(7.0)
     if not is_on_floor():
         velocity.y -= 22 * delta
     else:

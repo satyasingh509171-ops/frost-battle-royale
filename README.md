@@ -13,8 +13,11 @@ To publish it with GitHub Pages:
 5. After deployment, open: https://satyasingh509171-ops.github.io/frost-battle-royale/
 
 ## Controls
-- Mobile: left joystick to move, drag the play area to turn, FIRE to shoot, HEAL once per round.
-- Desktop: WASD to move, drag the play area to turn, Space to shoot.
+- Desktop: WASD to move, Shift to sprint, Space to jump, Ctrl to crouch, left click / FIRE to shoot, Q / HEAL AURA to cast the healing aura (+5 HP per second for 5 seconds, 30 second cooldown).
+- Mobile: left joystick to move, drag the play area to turn, FIRE to shoot, HEAL AURA button for the aura.
+
+## Character controller
+`scripts/battle_royale_character.gd` is the beginner-friendly 3D battle royale character controller (walk, sprint, jump, crouch, healing aura ability). `scripts/player.gd` extends it with the third-person camera and shooting for this game.
 
 ## Prototype notes
 This is an early playable prototype, not a finished commercial battle-royale game. It currently includes a snowy arena, simple player and bot characters, bot pursuit, shooting, health, healing, eliminations and a shrinking safe zone. It does not yet include multiplayer, squads, inventory/loot, weapon selection, detailed character animations or production-ready assets.

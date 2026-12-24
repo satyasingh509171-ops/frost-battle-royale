@@ -7,6 +7,7 @@ var status_label: Label
 var health_label: Label
 var zone_radius := 42.0
 var zone_timer := 0.0
+var ability_button: Button
 
 func _ready():
     randomize()
@@ -23,9 +24,15 @@ func _process(delta):
         zone_radius = max(12.0, zone_radius - 2.0)
         status_label.text = "FROST ZONE SHRINKING!  |  Enemies left: %d" % enemies.size()
     if is_instance_valid(player):
-        health_label.text = "HP: %d   |   ELIMS: %d" % [int(player.health), score]
+        health_label.text = "HP: %d   |   ELIMS: %d" % [int(player.hp), score]
         if player.global_position.length() > zone_radius:
-            player.health -= delta * 5.0
+            player.take_damage(delta * 5.0)
+        var cooldown_left: float = player.get_cooldown_left()
+        ability_button.disabled = cooldown_left > 0.0
+        if cooldown_left > 0.0:
+            ability_button.text = "AURA %ds" % int(ceil(cooldown_left))
+        else:
+            ability_button.text = "HEAL AURA"
     for e in enemies:
         if is_instance_valid(e) and e.global_position.length() > zone_radius:
             e.health -= delta * 2.0
@@ -100,6 +107,7 @@ func _make_player():
     player.set_script(load("res://scripts/player.gd"))
     player.position = Vector3(0, 1, 0)
     add_child(player)
+    player.died.connect(func(): player.set_physics_process(false))
 
 func _make_enemy(pos: Vector3):
     var enemy = CharacterBody3D.new()
@@ -138,7 +146,7 @@ func _make_ui():
     col.add_child(health_label)
 
     var help = Label.new()
-    help.text = "WASD / left joystick area: move   •   Tap FIRE / left mouse: shoot"
+    help.text = "WASD: move  •  Shift: sprint  •  Space: jump  •  Ctrl: crouch  •  Q: heal aura  •  Left click: shoot"
     help.position = Vector2(18, 104)
     layer.add_child(help)
 
@@ -149,9 +157,9 @@ func _make_ui():
     fire.pressed.connect(func(): player.try_shoot())
     layer.add_child(fire)
 
-    var heal = Button.new()
-    heal.text = "HEAL"
-    heal.position = Vector2(910, 590)
-    heal.size = Vector2(130, 70)
-    heal.pressed.connect(func(): player.heal())
-    layer.add_child(heal)
+    ability_button = Button.new()
+    ability_button.text = "HEAL AURA"
+    ability_button.position = Vector2(880, 570)
+    ability_button.size = Vector2(180, 100)
+    ability_button.pressed.connect(func(): player.try_use_ability())
+    layer.add_child(ability_button)
