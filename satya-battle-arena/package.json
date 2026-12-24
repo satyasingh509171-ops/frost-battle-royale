@@ -1,0 +1,15 @@
+{
+  "name": "satya-battle-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SATYA BATTLE ARENA Android wrapper",
+  "scripts": {
+    "build:android": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
