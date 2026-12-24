@@ -61,7 +61,7 @@
 #emotePanel button{background:#174438;color:white;border:1px solid #8dddb6;border-radius:8px;padding:9px;font-weight:800;font-size:10px}
 #lootToast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#102b2beF;color:#a7ffd0;padding:8px 13px;border-radius:20px;font-size:11px;display:none}
 #lootCount{color:#a7ffd0}
-#emoteBtn{position:absolute;right:24px;bottom:160px;pointer-events:auto;border:1px solid #a7ffd0;background:#123b31;color:white;border-radius:9px;padding:8px 12px;font-weight:900;font-size:10px}
+#emoteBtn{position:absolute;right:170px;bottom:20px;pointer-events:auto;border:1px solid #a7ffd0;background:#123b31;color:white;border-radius:9px;padding:8px 12px;font-weight:900;font-size:10px}
 #lobbySquad{margin:2px 0}
 
 
@@ -133,6 +133,24 @@
 .wlDots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:2}
 .wlDots i{width:7px;height:7px;border-radius:50%;background:#ffffff55}
 .wlDots i.on{background:#ffe36c}
+
+/* ---- battle update: health, ammo, enemies, crosshair, end screen ---- */
+#brCrosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none}
+#brCrosshair:before,#brCrosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #000}
+#brCrosshair:before{left:10px;top:0;width:2px;height:22px}
+#brCrosshair:after{left:0;top:10px;width:22px;height:2px}
+#brHealth{position:absolute;left:24px;bottom:160px;width:170px;pointer-events:none}
+#brHealthBar{height:14px;border:1px solid #fff;border-radius:7px;overflow:hidden;background:#0007}
+#brHealthFill{height:100%;width:100%;background:linear-gradient(90deg,#39d98a,#9ff3c8);transition:width .12s linear}
+#brHealthText{font-size:11px;font-weight:800;text-shadow:0 1px 3px #000}
+#brAmmo{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:18px;font-weight:900;letter-spacing:1px;text-shadow:0 2px 5px #000;pointer-events:none}
+#brAmmo small{font-size:12px;opacity:.85}
+#brInfo{position:absolute;left:50%;top:50px;transform:translateX(-50%);font-size:12px;font-weight:800;letter-spacing:1px;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
+#brOverlay{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#04101cd0;text-align:center}
+#brOverlay.show{display:flex}
+#brOverlayTitle{margin:0;font-size:clamp(40px,9vw,92px);font-weight:1000;letter-spacing:5px;color:#ffd85e;text-shadow:0 0 24px #ffc83c99}
+#brOverlayText{margin:0;font-size:15px;color:#d7ecff}
+#brRestart{margin-top:8px;padding:13px 28px;border:0;border-radius:12px;background:#8ff0c3;color:#10231d;font-weight:900;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -143,7 +161,11 @@
  <div id="hint">WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE</div>
  <div id="joystick"><div id="stick"></div></div>
  <div id="lookPad" aria-label="Drag to rotate camera"></div>
- <div id="actions"><button class="action" id="aim">AIM</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">RUN</button><button class="action" id="crouch">CROUCH</button><button class="action" id="interact">USE</button><button class="action" id="fire">FIRE</button><button class="action" id="drive">DRIVE</button><button class="action" id="fortress">FORT</button><button class="action" id="owlBtn">OWL</button></div>
+ <div id="brCrosshair"></div>
+ <div id="brHealth"><div id="brHealthBar"><div id="brHealthFill"></div></div><div id="brHealthText">100 HP</div></div>
+ <div id="brAmmo"><span id="brAmmoMag">30</span> / <small id="brAmmoRes">120</small></div>
+ <div id="brInfo">ENEMIES: 10 · ZONE: 110 m</div>
+ <div id="actions"><button class="action" id="aim">AIM</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">RUN</button><button class="action" id="crouch">CROUCH</button><button class="action" id="interact">USE</button><button class="action" id="fire">FIRE</button><button class="action" id="drive">DRIVE</button><button class="action" id="fortress">FORT</button><button class="action" id="owlBtn">OWL</button><button class="action" id="reload">RELOAD</button></div>
  <button id="settingsBtn">⚙ SETTINGS</button><button id="emoteBtn">EMOTES</button><div id="emotePanel"><button data-emote="wave">👋 WAVE</button><button data-emote="dance">💃 DANCE</button><button data-emote="cheer">🙌 CHEER</button><button data-emote="clap">👏 CLAP</button></div><div id="lootToast"></div>
  <div id="settingsPanel"><h3>⚙ GAME SETTINGS</h3><div id="settingsTabs"><button class="active" data-settings-tab="basic">BASIC</button><button data-settings-tab="sensitivity">SENSITIVITY</button><button data-settings-tab="controls">CONTROLS</button><button data-settings-tab="pickup">AUTO PICKUP</button><button data-settings-tab="display">DISPLAY</button><button data-settings-tab="sound">SOUND</button><button data-settings-tab="recording">RECORDING</button><button data-settings-tab="vibration">VIBRATION</button><button data-settings-tab="network">NETWORK</button></div><section class="settingsPage active" data-settings-page="basic"><div class="settingsRow"><span>Language</span><select><option>English</option><option>Hindi</option></select></div><div class="settingsRow"><span>Show minimap</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Show compass direction</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Hints</span><button data-toggle>ON</button></div></section><section class="settingsPage" data-settings-page="sensitivity"><div class="settingsRow"><span>Camera sensitivity <b id="sensValue">1.0x</b></span><input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></div><div class="settingsRow"><span>Aim sensitivity</span><input id="aimSensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></div><div class="settingsRow"><span>Scope sensitivity</span><input id="scopeSensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></div></section><section class="settingsPage" data-settings-page="controls"><div class="settingsRow"><span>Joystick size <b id="joyValue">116px</b></span><input id="joySize" type="range" min="90" max="150" step="2" value="116"></div><div class="settingsRow"><span>Action button size <b id="buttonValue">58px</b></span><input id="buttonSize" type="range" min="42" max="84" step="2" value="58"></div><div class="settingsRow"><span>Button transparency <b id="opacityValue">85%</b></span><input id="buttonOpacity" type="range" min="20" max="100" value="85"></div><div class="settingsRow"><span>Custom HUD editor</span><button id="layoutEdit">MOVE BUTTONS: OFF</button></div><div class="settingsRow"><span>Restore HUD layout</span><button id="resetLayout">RESET</button></div></section><section class="settingsPage" data-settings-page="pickup"><div class="settingsRow"><span>Auto pickup supplies</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Med kits</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Ammo</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Coins and shields</span><button data-toggle>ON</button></div></section><section class="settingsPage" data-settings-page="display"><div class="settingsRow"><span>Graphics</span><select id="graphicsQuality"><option>Smooth</option><option>Standard</option><option>Ultra</option></select></div><div class="settingsRow"><span>Resolution</span><select id="resolutionQuality"><option>Normal</option><option>High</option></select></div><div class="settingsRow"><span>Shadows</span><button data-toggle>OFF</button></div><div class="settingsRow"><span>Frame rate</span><select id="frameRate"><option>Normal</option><option>High</option></select></div></section><section class="settingsPage" data-settings-page="sound"><div class="settingsRow"><span>Master volume <b id="masterValue">80%</b></span><input id="masterVolume" type="range" min="0" max="100" value="80"></div><div class="settingsRow"><span>Music volume <b id="musicValue">0%</b></span><input id="musicVolume" type="range" min="0" max="100" value="0"></div><div class="settingsRow"><span>Sound effects <b id="effectsValue">85%</b></span><input id="effectsVolume" type="range" min="0" max="100" value="85"></div><div class="settingsRow"><span>Sound test</span><button id="soundTest">PLAY TEST</button></div><p style="font-size:11px;color:#cbd5e8">Original synthesized game sounds. Music is currently off.</p></section><section class="settingsPage" data-settings-page="recording"><div class="settingsRow"><span>Screen recording</span><button id="recordScreen">START RECORDING</button></div><div class="settingsRow"><span>Recording quality</span><select id="recordQuality"><option>Standard</option><option>High</option></select></div></section><section class="settingsPage" data-settings-page="vibration"><div class="settingsRow"><span>Vibration feedback</span><button id="vibrationToggle" data-toggle>OFF</button></div><div class="settingsRow"><span>Button feedback</span><button data-toggle>ON</button></div></section><section class="settingsPage" data-settings-page="network"><div class="settingsRow"><span>Connection</span><b>OFFLINE PROTOTYPE</b></div><div class="settingsRow"><span>Network diagnostics</span><button id="networkCheck">CHECK</button></div><p style="font-size:11px;color:#cbd5e8">Online multiplayer and live server status are not connected yet.</p></section><div class="settingsFoot"><button id="closeSettings">DONE</button></div></div>
  <button id="avatarBtn">AVATAR: MALE</button>
@@ -287,7 +309,7 @@ const lootItems=[];const lootTypes=[['SUPPLY',0xd6a84c],['MED KIT',0x4bc47a],['S
 for(let i=0;i<38;i++){const a=i*2.399,d=18+(i%10)*9,x=Math.cos(a)*d,z=Math.sin(a)*d,y=height(x,z);const crate=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.1,.65,.85),mat(0x6d5030));base.position.y=.38;base.castShadow=true;crate.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.16,.16,.9),mat(lootTypes[i%4][1]));lid.position.y=.78;crate.add(lid);const glow=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,18),new THREE.MeshBasicMaterial({color:lootTypes[i%4][1]}));glow.rotation.x=Math.PI/2;glow.position.y=1.15;crate.add(glow);crate.position.set(x,y,z);scene.add(crate);lootItems.push({group:crate,x,z,type:lootTypes[i%4][0],taken:false})}
 const lootToast=document.querySelector('#lootToast');
 function toast(msg){lootToast.textContent=msg;lootToast.style.display='block';clearTimeout(window._lootToastTimer);window._lootToastTimer=setTimeout(()=>lootToast.style.display='none',1800)}
-function interactNearby(){const door=houseDoors.find(d=>!d.open&&Math.hypot(player.position.x-d.x,player.position.z-d.z)<3.5)||houseDoors.find(d=>d.open&&Math.hypot(player.position.x-d.x,player.position.z-d.z)<3.5);if(door){door.open=!door.open;door.group.rotation.y=door.open?-1.15:0;toast(door.open?'DOOR OPEN':'DOOR CLOSED');return}const item=lootItems.find(o=>!o.taken&&Math.hypot(player.position.x-o.x,player.position.z-o.z)<3.2);if(item){item.taken=true;scene.remove(item.group);lootCollected++;document.querySelector('#lootCount').textContent=lootCollected;toast('COLLECTED: '+item.type);return}toast('MOVE CLOSER TO A DOOR OR LOOT CRATE')}
+function interactNearby(){const door=houseDoors.find(d=>!d.open&&Math.hypot(player.position.x-d.x,player.position.z-d.z)<3.5)||houseDoors.find(d=>d.open&&Math.hypot(player.position.x-d.x,player.position.z-d.z)<3.5);if(door){door.open=!door.open;door.group.rotation.y=door.open?-1.15:0;toast(door.open?'DOOR OPEN':'DOOR CLOSED');return}const item=lootItems.find(o=>!o.taken&&Math.hypot(player.position.x-o.x,player.position.z-o.z)<3.2);if(item){item.taken=true;scene.remove(item.group);lootCollected++;document.querySelector('#lootCount').textContent=lootCollected;toast('COLLECTED: '+item.type);battleOnLoot(item.type);return}toast('MOVE CLOSER TO A DOOR OR LOOT CRATE')}
 
 let autoPickupEnabled=true,started=false,moveX=0,moveZ=0,yVel=0,camYaw=0,camPitch=.18,sensitivity=1,sprinting=false,crouching=false,aiming=false,lootCollected=0,activeEmote='',emoteUntil=0;const keys={};
 let activeVehicle=null,vehicleSpeed=0;
@@ -326,17 +348,17 @@ document.querySelectorAll('[data-settings-tab]').forEach(tab=>tab.addEventListen
 document.querySelectorAll('[data-toggle]').forEach(btn=>btn.addEventListener('click',()=>{btn.textContent=btn.textContent.trim()==='ON'?'OFF':'ON';btn.classList.toggle('active',btn.textContent==='ON');const row=btn.closest('.settingsRow'),label=row?.querySelector('span')?.textContent||'';if(label.includes('minimap'))document.querySelector('#miniMap').style.display=btn.textContent==='ON'?'block':'none';if(label.includes('compass'))document.querySelector('#compass').style.display=btn.textContent==='ON'?'block':'none'}));
 document.querySelector('#networkCheck')?.addEventListener('click',e=>{e.currentTarget.textContent='OFFLINE'});
 const mapCanvas=document.querySelector('#miniMapCanvas'),mapCtx=mapCanvas.getContext('2d');let mapClock=0;
-function drawMiniMap(now){if(now-mapClock<100)return;mapClock=now;const c=mapCtx;c.clearRect(0,0,256,256);c.fillStyle='#426c55';c.fillRect(0,0,256,256);c.fillStyle='#557d60';for(let i=0;i<9;i++){c.beginPath();c.arc(25+(i*67)%220,30+(i*91)%210,17+(i%3)*5,0,Math.PI*2);c.fill()}c.strokeStyle='#b9b8a0';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(10,180);c.lineTo(78,142);c.lineTo(132,150);c.lineTo(190,88);c.lineTo(246,54);c.stroke();c.strokeStyle='#d6cba6';c.lineWidth=5;c.beginPath();c.moveTo(25,30);c.lineTo(90,82);c.lineTo(145,75);c.lineTo(220,210);c.stroke();c.strokeStyle='#e8f4ff';c.lineWidth=3;c.beginPath();c.arc(128,128,122,0,Math.PI*2);c.stroke();const px=128+THREE.MathUtils.clamp(player.position.x/130,-.88,.88)*105,pz=128+THREE.MathUtils.clamp(player.position.z/130,-.88,.88)*105;c.save();c.translate(px,pz);c.rotate(player.rotation.y);c.fillStyle='#ffe34f';c.strokeStyle='#111';c.lineWidth=3;c.beginPath();c.moveTo(0,-13);c.lineTo(9,11);c.lineTo(0,7);c.lineTo(-9,11);c.closePath();c.fill();c.stroke();c.restore()}
+function drawMiniMap(now){if(now-mapClock<100)return;mapClock=now;const c=mapCtx;c.clearRect(0,0,256,256);c.fillStyle='#426c55';c.fillRect(0,0,256,256);c.fillStyle='#557d60';for(let i=0;i<9;i++){c.beginPath();c.arc(25+(i*67)%220,30+(i*91)%210,17+(i%3)*5,0,Math.PI*2);c.fill()}c.strokeStyle='#b9b8a0';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(10,180);c.lineTo(78,142);c.lineTo(132,150);c.lineTo(190,88);c.lineTo(246,54);c.stroke();c.strokeStyle='#d6cba6';c.lineWidth=5;c.beginPath();c.moveTo(25,30);c.lineTo(90,82);c.lineTo(145,75);c.lineTo(220,210);c.stroke();c.strokeStyle='#e8f4ff';c.lineWidth=3;c.beginPath();c.arc(128,128,122,0,Math.PI*2);c.stroke();const px=128+THREE.MathUtils.clamp(player.position.x/130,-.88,.88)*105,pz=128+THREE.MathUtils.clamp(player.position.z/130,-.88,.88)*105;c.save();c.translate(px,pz);c.rotate(player.rotation.y);c.fillStyle='#ffe34f';c.strokeStyle='#111';c.lineWidth=3;c.beginPath();c.moveTo(0,-13);c.lineTo(9,11);c.lineTo(0,7);c.lineTo(-9,11);c.closePath();c.fill();c.stroke();c.restore();battleMiniMap(c)}
 function updateCompass(){const deg=((THREE.MathUtils.radToDeg(camYaw)%360)+360)%360;const dirs=['NORTH','NORTH-EAST','EAST','SOUTH-EAST','SOUTH','SOUTH-WEST','WEST','NORTH-WEST'];document.querySelector('#directionText').textContent='HEADING: '+dirs[Math.round(deg/45)%8]+' · '+Math.round(deg)+'°'}
 let last=performance.now(),frames=0,ft=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;frames++;ft+=dt;if(ft>.5){document.querySelector('#fps').textContent=Math.round(frames/ft);frames=ft=0}
 if(started){
- if(autoPickupEnabled){const nearby=lootItems.find(o=>!o.taken&&Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0);if(nearby){nearby.taken=true;scene.remove(nearby.group);lootCollected++;document.querySelector('#lootCount').textContent=lootCollected;toast('AUTO COLLECTED: '+nearby.type)}}
+ if(autoPickupEnabled){const nearby=lootItems.find(o=>!o.taken&&Math.hypot(player.position.x-o.x,player.position.z-o.z)<2.0);if(nearby){nearby.taken=true;scene.remove(nearby.group);lootCollected++;document.querySelector('#lootCount').textContent=lootCollected;toast('AUTO COLLECTED: '+nearby.type);battleOnLoot(nearby.type)}}
  const followOffsets=[[-2.2,2.8],[2.2,3.8],[-3.2,5.2]];
  squad.forEach((mate,i)=>{const o=followOffsets[i],fx=player.position.x+o[0]*Math.cos(camYaw)+o[1]*Math.sin(camYaw),fz=player.position.z-o[0]*Math.sin(camYaw)+o[1]*Math.cos(camYaw);mate.position.x=THREE.MathUtils.lerp(mate.position.x,fx,.035);mate.position.z=THREE.MathUtils.lerp(mate.position.z,fz,.035);mate.position.y=height(mate.position.x,mate.position.z);mate.rotation.y=player.rotation.y;});
  let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=activeVehicle?15:(crouching?3.2:(sprinting?10:7));const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;if(activeVehicle){activeVehicle.group.position.x=THREE.MathUtils.clamp(activeVehicle.group.position.x+dx,-124,124);activeVehicle.group.position.z=THREE.MathUtils.clamp(activeVehicle.group.position.z+dz,-124,124);activeVehicle.group.position.y=height(activeVehicle.group.position.x,activeVehicle.group.position.z);activeVehicle.group.rotation.y=Math.atan2(dx,dz);activeVehicle.wheels.forEach(w=>w.rotation.x+=l*dt*8);player.position.copy(activeVehicle.group.position);player.rotation.y=activeVehicle.group.rotation.y;}else{player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-124,124);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-124,124);player.position.y=height(player.position.x,player.position.z);}if(l>.08){if(now-stepSoundAt>340){sfx('step');stepSoundAt=now}player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(activeEmote&&now<emoteUntil){const pulse=Math.sin(now*.012);if(activeEmote==='wave'){armR.rotation.x=-2.3+Math.sin(now*.02)*.35;armR.rotation.z=-.6}else if(activeEmote==='dance'){armL.rotation.z=pulse*.9;armR.rotation.z=-pulse*.9;torso.rotation.z=pulse*.12}else if(activeEmote==='cheer'){armL.rotation.x=-2.7;armR.rotation.x=-2.7}else if(activeEmote==='clap'){armL.rotation.x=-1.2;armR.rotation.x=-1.2}}else if(activeEmote){activeEmote='';armR.rotation.z=armL.rotation.z=torso.rotation.z=0;document.querySelector('#hint').textContent='WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE'}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
 for(let i=energyShots.length-1;i>=0;i--){const shot=energyShots[i];shot.mesh.position.addScaledVector(shot.dir,38*dt);shot.life-=dt;if(shot.life<=0){scene.remove(shot.mesh);energyShots.splice(i,1)}}
- const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);winterUpdate(now,dt);drawMiniMap(now);updateCompass();renderer.render(scene,camera)}
+ const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);winterUpdate(now,dt);battleUpdate(now,dt);drawMiniMap(now);updateCompass();renderer.render(scene,camera)}
 
 /* Original synthesized audio: UI, movement, jump, doors, loot, vehicle and energy effects. */
 let audioCtx=null,masterGain=null,effectsGain=null,masterLevel=.8,effectsLevel=.85,stepSoundAt=0;
@@ -561,4 +583,355 @@ function winterUpdate(now,dt){
  updateMatchTimer(dt);
 }
 
-</script></body></html>
+
+/* ==================================================================
+   11. BATTLE UPDATE — enemy bots, ammo, health, safe zone, BOOYAH
+   (from the Step 1 reference prototype, merged into SATYA BATTLE ARENA)
+   ================================================================== */
+const BR = {
+  BOT_COUNT: 10, BOT_HP: 100, BOT_DAMAGE: 5, BOT_HIT_CHANCE: 0.35, BOT_SIGHT: 34,
+  BOT_WALK: 2.2, BOT_CHASE: 3.4,
+  PLAYER_HP: 100,
+  MAG: 30, RESERVE: 120, MAX_RESERVE: 240, RELOAD_TIME: 1.5, FIRE_RATE: 0.11,
+  DAMAGE: 25, RANGE: 140,
+  ZONE_START: 110, ZONE_END: 22, ZONE_SHRINK_TIME: 150, ZONE_DPS: 4,
+};
+
+const battle = {
+  hp: BR.PLAYER_HP, ammo: BR.MAG, reserve: BR.RESERVE,
+  reloading: false, reloadTimer: 0, cooldown: 0,
+  alive: true, over: false, kills: 0, firing: false,
+  zoneElapsed: 0, zoneRadius: BR.ZONE_START,
+};
+
+/* Every wall / roof box in the world blocks bullets and bot sight */
+const battleBlockers = scene.children.filter(o => o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry');
+/* Meshes a player bullet may hit: blockers + living bots */
+const botShootables = [...battleBlockers];
+const bots = [];
+
+/* ---------------- bots ---------------- */
+function createBot() {
+  let x = 0, z = 0;
+  for (let i = 0; i < 60; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = 26 + Math.random() * 78;
+    x = Math.cos(a) * d; z = Math.sin(a) * d;
+    if (houseDoors.some(h => Math.hypot(h.x - x, h.z - z) < 9)) continue;   // not inside a house
+    break;
+  }
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.8, 6, 12), mat(0xb23a3a));
+  body.position.y = 1.0; body.castShadow = true; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), mat(0xd9a679));
+  head.position.y = 1.66; head.castShadow = true; g.add(head);
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.8), mat(0x23272e));
+  gun.position.set(0.32, 1.25, 0.45); gun.castShadow = true; g.add(gun);
+  g.position.set(x, height(x, z), z);
+  scene.add(g);
+
+  const bot = {
+    group: g, hp: BR.BOT_HP, alive: true, yaw: Math.random() * 6.28,
+    meshes: [body, head, gun], canSee: false, losTimer: 0,
+    shootTimer: 2 + Math.random() * 3,
+    wanderX: x, wanderZ: z, wanderTimer: 0, flash: 0,
+  };
+  for (const m of bot.meshes) m.userData.bot = bot;   // so a raycast hit can find the bot
+  botShootables.push(...bot.meshes);
+  bots.push(bot);
+  return bot;
+}
+for (let i = 0; i < BR.BOT_COUNT; i++) createBot();
+
+/* ---------------- tracers ---------------- */
+const playerTracerMat = new THREE.LineBasicMaterial({ color: 0xffe36c, transparent: true, opacity: 0.9 });
+const botTracerMat = new THREE.LineBasicMaterial({ color: 0xff6b6b, transparent: true, opacity: 0.8 });
+function drawTracer(from, to, material) {
+  const geo = new THREE.BufferGeometry().setFromPoints([from, to]);
+  const line = new THREE.Line(geo, material);
+  scene.add(line);
+  setTimeout(() => { scene.remove(line); geo.dispose(); }, 70);
+}
+
+/* ---------------- bot AI ---------------- */
+const brLosRay = new THREE.Raycaster();
+function botCanSee(bot) {
+  const from = new THREE.Vector3(bot.group.position.x, bot.group.position.y + 1.4, bot.group.position.z);
+  const to = new THREE.Vector3(player.position.x, player.position.y + 1.4, player.position.z);
+  const dir = to.clone().sub(from);
+  const dist = dir.length();
+  dir.normalize();
+  brLosRay.set(from, dir);
+  brLosRay.far = dist;
+  return brLosRay.intersectObjects(battleBlockers, false).length === 0;
+}
+
+function botShoot(bot) {
+  const from = new THREE.Vector3(bot.group.position.x, bot.group.position.y + 1.4, bot.group.position.z);
+  const to = new THREE.Vector3(player.position.x, player.position.y + 1.2, player.position.z);
+  to.x += (Math.random() - 0.5) * 1.6;
+  to.z += (Math.random() - 0.5) * 1.6;
+  drawTracer(from, to, botTracerMat);
+  if (Math.random() < BR.BOT_HIT_CHANCE) damagePlayer(BR.BOT_DAMAGE);
+}
+
+function updateBots(dt) {
+  for (const bot of bots) {
+    if (!bot.alive) continue;
+    const bp = bot.group.position;
+
+    bot.losTimer -= dt;
+    if (bot.losTimer <= 0) { bot.losTimer = 0.25; bot.canSee = battle.alive && botCanSee(bot); }
+
+    const dx = player.position.x - bp.x;
+    const dz = player.position.z - bp.z;
+    const dist = Math.hypot(dx, dz);
+
+    if (bot.canSee && dist < BR.BOT_SIGHT) {
+      /* fight: face the player, close in, shoot */
+      bot.yaw = Math.atan2(dx, dz);
+      if (dist > 14) { bp.x += dx / dist * BR.BOT_CHASE * dt; bp.z += dz / dist * BR.BOT_CHASE * dt; }
+      bot.shootTimer -= dt;
+      if (bot.shootTimer <= 0) { bot.shootTimer = 1.4 + Math.random() * 0.8; botShoot(bot); }
+    } else {
+      /* wander around the island */
+      bot.wanderTimer -= dt;
+      if (bot.wanderTimer <= 0 || Math.hypot(bot.wanderX - bp.x, bot.wanderZ - bp.z) < 2) {
+        bot.wanderTimer = 4 + Math.random() * 4;
+        const a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 90;
+        bot.wanderX = Math.cos(a) * r;
+        bot.wanderZ = Math.sin(a) * r;
+      }
+      const wdx = bot.wanderX - bp.x, wdz = bot.wanderZ - bp.z;
+      const wd = Math.hypot(wdx, wdz);
+      if (wd > 0.5) {
+        bp.x += wdx / wd * BR.BOT_WALK * dt;
+        bp.z += wdz / wd * BR.BOT_WALK * dt;
+        bot.yaw = Math.atan2(wdx, wdz);
+      }
+    }
+
+    const d = Math.hypot(bp.x, bp.z);
+    if (d > 118) { bp.x *= 118 / d; bp.z *= 118 / d; }   // stay on the island
+    bp.y = height(bp.x, bp.z);
+    bot.group.rotation.y = bot.yaw;
+
+    if (bot.flash > 0) {
+      bot.flash -= dt;
+      for (const m of bot.meshes) m.material.emissive.setHex(bot.flash > 0 ? 0x661111 : 0x000000);
+    }
+  }
+}
+
+/* ---------------- damage ---------------- */
+function damageBot(bot, dmg) {
+  if (!bot.alive) return;
+  bot.hp -= dmg;
+  bot.flash = 0.12;
+  if (bot.hp <= 0) killBot(bot, true);
+}
+
+function killBot(bot, byPlayer) {
+  if (!bot.alive) return;
+  bot.alive = false;
+  scene.remove(bot.group);
+  for (const m of bot.meshes) {
+    const i = botShootables.indexOf(m);
+    if (i >= 0) botShootables.splice(i, 1);
+  }
+  if (byPlayer) { battle.kills++; toast('ENEMY DOWN'); }
+  updateBattleHud();
+  checkVictory();
+}
+
+function damagePlayer(dmg) {
+  if (!battle.alive || battle.over) return;
+  battle.hp -= dmg;
+  if (battle.hp <= 0) {
+    battle.hp = 0;
+    battle.alive = false;
+    showBattleOverlay('ELIMINATED', 'You were knocked out. Try again!');
+  }
+  updateBattleHud();
+}
+
+function checkVictory() {
+  if (battle.over || !battle.alive) return;
+  if (bots.every(b => !b.alive)) {
+    showBattleOverlay('BOOYAH!', 'You are the last one standing. Kills: ' + battle.kills);
+  }
+}
+
+function showBattleOverlay(title, text) {
+  battle.over = true;
+  document.querySelector('#brOverlayTitle').textContent = title;
+  document.querySelector('#brOverlayText').textContent = text;
+  document.querySelector('#brOverlay').classList.add('show');
+}
+document.querySelector('#brRestart').addEventListener('click', () => location.reload());
+
+/* ---------------- gun: raycast, ammo, reload ---------------- */
+const brRay = new THREE.Raycaster();
+brRay.far = BR.RANGE;
+const brCentre = new THREE.Vector2(0, 0);   // middle of the screen = crosshair
+
+function startReload() {
+  if (battle.reloading || battle.ammo >= BR.MAG || battle.reserve <= 0) return;
+  battle.reloading = true;
+  battle.reloadTimer = BR.RELOAD_TIME;
+  toast('RELOADING...');
+}
+function finishReload() {
+  const need = BR.MAG - battle.ammo;
+  const take = Math.min(need, battle.reserve);
+  battle.ammo += take;
+  battle.reserve -= take;
+  battle.reloading = false;
+  updateBattleHud();
+}
+
+function tryBattleFire() {
+  if (!started || battle.over || !battle.alive) return;
+  if (battle.reloading || battle.cooldown > 0) return;
+  if (battle.ammo <= 0) { startReload(); return; }
+
+  battle.ammo--;
+  battle.cooldown = BR.FIRE_RATE;
+
+  brRay.setFromCamera(brCentre, camera);
+  const hits = brRay.intersectObjects(botShootables, true);
+  let end = brRay.ray.at(BR.RANGE, new THREE.Vector3());
+  if (hits.length) {
+    end = hits[0].point.clone();
+    const bot = hits[0].object.userData.bot;
+    if (bot) damageBot(bot, BR.DAMAGE);
+  }
+  const from = new THREE.Vector3(
+    player.position.x + Math.sin(player.rotation.y) * 0.8,
+    player.position.y + 1.5,
+    player.position.z + Math.cos(player.rotation.y) * 0.8
+  );
+  drawTracer(from, end, playerTracerMat);
+  updateBattleHud();
+}
+
+/* FIRE button: hold to shoot (replace the old orb-only click listener) */
+const oldFireBtn = document.querySelector('#fire');
+const newFireBtn = oldFireBtn.cloneNode(true);
+oldFireBtn.parentNode.replaceChild(newFireBtn, oldFireBtn);
+newFireBtn.addEventListener('pointerdown', e => { battle.firing = true; newFireBtn.classList.add('active'); newFireBtn.setPointerCapture(e.pointerId); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => newFireBtn.addEventListener(ev, () => { battle.firing = false; newFireBtn.classList.remove('active'); }));
+window.addEventListener('pointerup', () => { battle.firing = false; });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f') tryBattleFire(); });
+
+document.querySelector('#reload').addEventListener('click', startReload);
+
+/* ---------------- loot crates give health / ammo ---------------- */
+function battleOnLoot(type) {
+  if (type === 'MED KIT') battle.hp = Math.min(BR.PLAYER_HP, battle.hp + 25);
+  if (type === 'SUPPLY') battle.reserve = Math.min(BR.MAX_RESERVE, battle.reserve + 30);
+  updateBattleHud();
+}
+
+/* ---------------- safe zone ---------------- */
+const zoneWall = new THREE.Mesh(
+  new THREE.CylinderGeometry(1, 1, 30, 96, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0x2f9dff, side: THREE.DoubleSide, transparent: true, opacity: 0.28, depthWrite: false })
+);
+zoneWall.position.y = 15;
+zoneWall.visible = false;
+scene.add(zoneWall);
+
+const ZONE_SEG = 128;
+const zoneLineGeo = new THREE.BufferGeometry();
+zoneLineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ZONE_SEG * 3), 3));
+const zoneLine = new THREE.LineLoop(zoneLineGeo, new THREE.LineBasicMaterial({ color: 0x6ce6ff }));
+zoneLine.visible = false;
+scene.add(zoneLine);
+
+function updateZone(dt) {
+  battle.zoneElapsed += dt;
+  const t = Math.min(battle.zoneElapsed / BR.ZONE_SHRINK_TIME, 1);
+  battle.zoneRadius = BR.ZONE_START + (BR.ZONE_END - BR.ZONE_START) * t;
+  const r = battle.zoneRadius;
+
+  zoneWall.visible = true;
+  zoneLine.visible = true;
+  zoneWall.scale.set(r, 1, r);
+
+  const pos = zoneLineGeo.attributes.position.array;
+  for (let i = 0; i < ZONE_SEG; i++) {
+    const a = i / ZONE_SEG * Math.PI * 2;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    pos[i * 3] = x;
+    pos[i * 3 + 1] = height(x, z) + 0.4;
+    pos[i * 3 + 2] = z;
+  }
+  zoneLineGeo.attributes.position.needsUpdate = true;
+
+  /* damage anything outside the circle */
+  if (Math.hypot(player.position.x, player.position.z) > r) damagePlayer(BR.ZONE_DPS * dt);
+  for (const bot of bots) {
+    if (!bot.alive) continue;
+    const p = bot.group.position;
+    if (Math.hypot(p.x, p.z) > r) {
+      bot.hp -= BR.ZONE_DPS * dt;
+      if (bot.hp <= 0) killBot(bot, false);
+    }
+  }
+}
+
+/* ---------------- HUD + minimap ---------------- */
+function updateBattleHud() {
+  document.querySelector('#brHealthFill').style.width = Math.max(0, battle.hp / BR.PLAYER_HP * 100) + '%';
+  document.querySelector('#brHealthText').textContent = Math.ceil(Math.max(0, battle.hp)) + ' HP';
+  document.querySelector('#brAmmoMag').textContent = battle.ammo;
+  document.querySelector('#brAmmoRes').textContent = battle.reserve;
+  document.querySelector('#brInfo').textContent =
+    'ENEMIES: ' + bots.filter(b => b.alive).length + ' · ZONE: ' + Math.round(battle.zoneRadius) + ' m';
+}
+
+function battleMiniMap(c) {
+  /* safe zone circle */
+  c.beginPath();
+  c.arc(128, 128, battle.zoneRadius / 130 * 105, 0, Math.PI * 2);
+  c.strokeStyle = '#6ce6ff';
+  c.lineWidth = 3;
+  c.stroke();
+  /* bots */
+  c.fillStyle = '#ff5a5a';
+  for (const bot of bots) {
+    if (!bot.alive) continue;
+    const p = bot.group.position;
+    const px = 128 + THREE.MathUtils.clamp(p.x / 130, -0.88, 0.88) * 105;
+    const pz = 128 + THREE.MathUtils.clamp(p.z / 130, -0.88, 0.88) * 105;
+    c.beginPath();
+    c.arc(px, pz, 3.5, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
+/* ---------------- per-frame update ---------------- */
+function battleUpdate(now, dt) {
+  if (!started) return;
+  if (battle.cooldown > 0) battle.cooldown -= dt;
+  if (battle.reloading) {
+    battle.reloadTimer -= dt;
+    if (battle.reloadTimer <= 0) finishReload();
+  }
+  if (battle.firing) tryBattleFire();
+  if (battle.over) return;
+  updateBots(dt);
+  updateZone(dt);
+  updateBattleHud();
+}
+
+updateBattleHud();
+
+/* debug handle for the browser console */
+window.BR_DEBUG = { BR, battle, bots, camera, player, tryBattleFire, startReload, damageBot, damagePlayer, killBot, updateZone };
+</script>
+
+<div id="brOverlay"><h1 id="brOverlayTitle">BOOYAH!</h1><p id="brOverlayText"></p><button id="brRestart">PLAY AGAIN</button></div>
+
+</body></html>
