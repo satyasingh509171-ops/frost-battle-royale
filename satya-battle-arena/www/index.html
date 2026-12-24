@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SATYA BATTLE ARENA</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8dc9d2;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #14252b}
+.brand{position:absolute;top:14px;left:16px;font-weight:900;letter-spacing:2px;font-size:clamp(15px,2vw,24px)}
+.stats{position:absolute;top:14px;right:16px;text-align:right;font-size:12px;line-height:1.7}
+#hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:12px;background:#102b2bb0;padding:8px 12px;border-radius:20px;white-space:nowrap}
+#joystick{pointer-events:auto;position:absolute;left:24px;bottom:28px;width:116px;height:116px;border:2px solid #ffffff80;border-radius:50%;background:#102b2b55}
+#stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8;border:2px solid white}
+#actions{pointer-events:auto;position:absolute;right:22px;bottom:26px;display:flex;gap:12px;align-items:end}
+.action{border:1px solid #ffffffaa;background:#153a3dcc;color:white;border-radius:50%;width:62px;height:62px;font-weight:bold}
+#avatarBtn{pointer-events:auto;position:absolute;top:62px;left:16px;background:#102b2bdc;color:white;border:1px solid #9de6c4;border-radius:10px;padding:9px 12px;font-weight:800;font-size:11px;letter-spacing:.5px}
+#squadPanel{position:absolute;left:14px;top:108px;display:flex;flex-direction:column;gap:5px;font-size:11px;pointer-events:none}
+.squadMember{background:#102b2bc9;border:1px solid #8ff0c388;border-radius:8px;padding:6px 9px;min-width:112px}
+.squadMember b{color:#9ff3c8;margin-right:5px}
+#start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
+@media(min-width:800px){#joystick{opacity:.55}.action{opacity:.75}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="brand">SATYA <span style="color:#8ff0c3">BATTLE ARENA</span></div>
+ <div class="stats">MODE: ISLAND TEST<br>PLAYERS: <span id="squadCount">1 / 4</span><br>FPS: <span id="fps">--</span></div>
+ <div id="hint">WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE</div>
+ <div id="joystick"><div id="stick"></div></div>
+ <div id="actions"><button class="action" id="jump">JUMP</button><button class="action" id="look">LOOK</button></div>
+ <button id="avatarBtn">AVATAR: MALE</button>
+ <div id="squadPanel"><div class="squadMember"><b>YOU</b> Squad Leader</div><div class="squadMember"><b>02</b> Teammate</div><div class="squadMember"><b>03</b> Teammate</div><div class="squadMember"><b>04</b> Teammate</div></div>
+ <button id="start">ENTER ISLAND</button>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bcbd0); scene.fog=new THREE.Fog(0x9bcbd0,85,230);
+const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9f6ff,0x52613b,2));
+const sun=new THREE.DirectionalLight(0xfff0cf,2.5); sun.position.set(-45,75,35); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const sand=mat(0xd7c18a), grass=mat(0x56834b), trunk=mat(0x65462e), leaf=mat(0x27694c), wall=mat(0xb7a58a), roof=mat(0x6b5140), road=mat(0x555b57), water= new THREE.MeshStandardMaterial({color:0x248c9c,roughness:.35,metalness:.1});
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(600,600),water); ocean.rotation.x=-Math.PI/2; ocean.position.y=-1.8; scene.add(ocean);
+function height(x,z){const d=Math.hypot(x,z); return Math.max(-1.2, 1.6*Math.sin(x*.055)*Math.cos(z*.05)+.7*Math.sin((x+z)*.12)-Math.max(0,d-57)*.20);}
+const geo=new THREE.PlaneGeometry(150,150,120,120); geo.rotateX(-Math.PI/2);
+const p=geo.attributes.position; for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,height(x,z));} geo.computeVertexNormals();
+const island=new THREE.Mesh(geo,grass); island.receiveShadow=true; scene.add(island);
+const beach=new THREE.Mesh(new THREE.RingGeometry(54,62,100),sand); beach.rotation.x=-Math.PI/2; beach.position.y=-.7; scene.add(beach);
+function box(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function tree(x,z,s=1){const y=height(x,z); const t=new THREE.Group(); const a=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.28*s,2.4*s,7),trunk);a.position.y=1.2*s;a.castShadow=true;t.add(a); for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.ConeGeometry(1.25*s,.9*s,7),leaf);f.position.y=(2.1+k*.55)*s;f.rotation.y=k*1.4;f.castShadow=true;t.add(f)}t.position.set(x,y,z);scene.add(t)}
+// Island vegetation
+for(let i=0;i<165;i++){const a=Math.random()*Math.PI*2,d=12+Math.random()*43,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.abs(x)<12&&Math.abs(z)<12)continue;tree(x,z,.7+Math.random()*.65)}
+// Village buildings and verandas
+function house(x,z,w=8,d=7){const y=height(x,z);box(x,y+1.6,z,w,3.2,d,wall);const r=box(x,y+3.5,z,w+1,.45,d+1,roof);r.rotation.z=.05;box(x,y+.9,z+d/2+.04,1.2,1.8,.12,mat(0x443b32));box(x-w/2-.25,y+1.5,z, .35,3.1,.35,wall);box(x+w/2+.25,y+1.5,z,.35,3.1,.35,wall)}
+house(-19,-13,9,8);house(-5,-20,7,7);house(16,-12,9,8);house(20,10,8,7);house(-17,19,8,7);
+function strip(x,z,w,d,rot=0){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),road);o.rotation.x=-Math.PI/2;o.rotation.z=rot;o.position.set(x,height(x,z)+.12,z);scene.add(o)}
+strip(0,0,5,70);strip(0,0,75,4,Math.PI/2);
+for(let i=0;i<18;i++){const x=-32+i*3.8,z=4+Math.sin(i*.7)*2;box(x,height(x,z)+.12,z,.45,.16,.45,mat(0xe2d9b8))}
+// Original stylized avatar with articulated limbs and selectable character style
+const player=new THREE.Group();scene.add(player);
+const skin=mat(0xb97852), shirt=mat(0x202b35), pants=mat(0x343d48), boots=mat(0x171c20), hair=mat(0x211b18);
+function sphere(parent,r,x,y,z,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function limb(parent,a,b,r1,r2,m){const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),10),m);o.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.castShadow=true;parent.add(o);return o}
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.58,6,12),shirt);torso.position.set(0,1.58,0);torso.castShadow=true;player.add(torso);
+sphere(player,.29,0,1.08,0,pants);sphere(player,.105,0,2.02,0,skin);
+sphere(player,.25,0,2.27,0,skin);const hairCap=sphere(player,.28,0,2.45,-.015,hair);
+// Face details, shoulder shape and compact field backpack
+sphere(player,.045,-.095,2.29,.225,mat(0x241b17));sphere(player,.045,.095,2.29,.225,mat(0x241b17));
+const shoulderL=sphere(player,.2,-.36,1.82,0,shirt),shoulderR=sphere(player,.2,.36,1.82,0,shirt);
+const pack=box(0,1.55,-.39,.55,.78,.25,mat(0x34463d));pack.castShadow=true;
+const vest=box(0,1.58,.305,.48,.68,.08,mat(0x394a48));vest.castShadow=true;
+box(0,1.22,.36,.43,.12,.09,mat(0x9b8052));
+const armL=new THREE.Group(),armR=new THREE.Group(),legL=new THREE.Group(),legR=new THREE.Group();
+armL.position.set(-.29,1.82,0);armR.position.set(.29,1.82,0);legL.position.set(-.2,1.02,0);legR.position.set(.2,1.02,0);
+player.add(armL,armR,legL,legR);
+limb(armL,[0,0,0],[-.12,-.34,0],.14,.12,shirt);limb(armL,[-.12,-.34,0],[-.12,-.68,.015],.12,.085,skin);
+limb(armR,[0,0,0],[.12,-.34,0],.14,.12,shirt);limb(armR,[.12,-.34,0],[.12,-.68,.015],.12,.085,skin);
+sphere(armL,.105,-.12,-.68,.015,skin);sphere(armR,.105,.12,-.68,.015,skin);
+limb(legL,[0,0,0],[-.015,-.38,0],.17,.14,pants);limb(legL,[-.015,-.38,0],[-.02,-.78,.015],.14,.105,pants);
+limb(legR,[0,0,0],[.015,-.38,0],.17,.14,pants);limb(legR,[.015,-.38,0],[.02,-.78,.015],.14,.105,pants);
+const bootL=box(-.2,.1,.12,.3,.2,.55,boots),bootR=box(.2,.1,.12,.3,.2,.55,boots);
+const pony=sphere(player,.12,-.2,2.32,-.18,hair);pony.visible=false;
+const marker=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x0b2520,transparent:true,opacity:.28}));marker.rotation.x=-Math.PI/2;marker.position.y=.03;player.add(marker);
+let femaleStyle=false;
+document.querySelector('#avatarBtn').addEventListener('click',()=>{femaleStyle=!femaleStyle;document.querySelector('#avatarBtn').textContent='AVATAR: '+(femaleStyle?'FEMALE':'MALE');shirt.color.setHex(femaleStyle?0x6b345f:0x202b35);pants.color.setHex(femaleStyle?0x303b50:0x343d48);pony.visible=femaleStyle;});
+player.position.set(0,height(0,0),0);
+
+// Local 4-member practice squad (offline prototype companions)
+const squad=[];
+const squadColors=[0x355c82,0x8a5638,0x526b42];
+function makeTeammate(color,index){
+ const g=new THREE.Group(), top=mat(color), lower=mat(0x303943), face=mat(0xb97852), dark=mat(0x24201d);
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.31,.55,5,10),top);body.position.y=1.48;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.23,14,12),face);head.position.y=2.12;head.castShadow=true;g.add(head);
+ const hairMesh=new THREE.Mesh(new THREE.SphereGeometry(.245,12,8),dark);hairMesh.position.set(0,2.25,-.015);g.add(hairMesh);
+ for(const side of [-1,1]){
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.58,4,8),lower);leg.position.set(side*.13,.48,0);g.add(leg);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,4,8),top);arm.position.set(side*.39,1.43,0);arm.rotation.z=side*.12;g.add(arm);
+ }
+ const bag=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.2),mat(0x39463c));bag.position.set(0,1.45,-.29);g.add(bag);
+ g.position.set((index-1)*2,height((index-1)*2,4),4+index*1.4);scene.add(g);return g;
+}
+for(let i=0;i<3;i++)squad.push(makeTeammate(squadColors[i],i));
+document.querySelector('#squadCount').textContent='4 / 4';
+let started=false,moveX=0,moveZ=0,yVel=0,camYaw=0,camPitch=.18;const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyId=null;
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function joyMove(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.min(36,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);stick.style.left=(34+Math.cos(a)*len)+'px';stick.style.top=(34+Math.sin(a)*len)+'px';moveX=Math.cos(a)*len/36;moveZ=Math.sin(a)*len/36}
+function resetJoy(){joyId=null;moveX=moveZ=0;stick.style.left='32px';stick.style.top='32px'}
+joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
+let lookId=null,lastX=0;document.querySelector('#look').addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX; e.currentTarget.setPointerCapture(lookId)});
+document.querySelector('#look').addEventListener('pointermove',e=>{if(e.pointerId===lookId){camYaw-=(e.clientX-lastX)*.008;lastX=e.clientX}});
+document.querySelector('#look').addEventListener('pointerup',()=>lookId=null);
+document.querySelector('#jump').addEventListener('click',()=>{if(started&&player.position.y<=height(player.position.x,player.position.z)+.08)yVel=7});
+document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start').style.display='none'});
+let last=performance.now(),frames=0,ft=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;frames++;ft+=dt;if(ft>.5){document.querySelector('#fps').textContent=Math.round(frames/ft);frames=ft=0}
+if(started){
+ const followOffsets=[[-2.2,2.8],[2.2,3.8],[-3.2,5.2]];
+ squad.forEach((mate,i)=>{const o=followOffsets[i],fx=player.position.x+o[0]*Math.cos(camYaw)+o[1]*Math.sin(camYaw),fz=player.position.z-o[0]*Math.sin(camYaw)+o[1]*Math.cos(camYaw);mate.position.x=THREE.MathUtils.lerp(mate.position.x,fx,.035);mate.position.z=THREE.MathUtils.lerp(mate.position.z,fz,.035);mate.position.y=height(mate.position.x,mate.position.z);mate.rotation.y=player.rotation.y;});
+ let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=7;const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-54,54);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-54,54);player.position.y=height(player.position.x,player.position.z);if(l>.08){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
+const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);renderer.render(scene,camera)}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
