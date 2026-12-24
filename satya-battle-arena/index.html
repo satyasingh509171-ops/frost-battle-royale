@@ -27,6 +27,15 @@
 .squadMember b{color:#9ff3c8;margin-right:5px}
 #start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
 @media(min-width:800px){#joystick{opacity:.55}.action{opacity:.75}}
+
+#lobby{pointer-events:auto;position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;background:linear-gradient(135deg,#061713f5,#0c3028ed 60%,#071713f5);text-align:center}
+#lobby h2{margin:0;color:#9ff3c8;font-size:clamp(20px,3vw,30px);letter-spacing:2px}#lobby .sub{font-size:11px;color:#d6e9df;letter-spacing:1px}
+#characterChoices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.characterCard{width:clamp(112px,17vw,160px);min-height:116px;border:2px solid #6c9985;border-radius:14px;background:#12352ee8;color:white;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:800}
+.characterCard.selected{border-color:#9ff3c8;background:#235943;box-shadow:0 0 18px #8ff0c366}.charIcon{font-size:35px}.characterCard small{font-size:10px;color:#c9e5d8;font-weight:500}
+#lobbySquad{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}.lobbyMate{min-width:95px;padding:7px 9px;border-radius:8px;border:1px solid #6b9c85;background:#0c2924;color:#fff;font-size:10px}.lobbyMate b{display:block;color:#9ff3c8;font-size:11px;margin-bottom:3px}
+#start{position:static;transform:none;background:#9ff3c8;color:#10231d;border:0;padding:13px 28px;border-radius:10px;font-weight:900;letter-spacing:1px}
+#lobby .note{font-size:10px;color:#b7cec2;max-width:520px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -43,7 +52,7 @@
  <div id="settingsPanel"><h3>CONTROL SETTINGS</h3><label for="sensitivity">Camera sensitivity: <span id="sensValue">1.0x</span></label><input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"><label for="joySize">Joystick size: <span id="joyValue">116px</span></label><input id="joySize" type="range" min="90" max="150" step="2" value="116"><button id="closeSettings">DONE</button></div>
  <button id="avatarBtn">AVATAR: MALE</button>
  <div id="squadPanel"><div class="squadMember"><b>YOU</b> Squad Leader</div><div class="squadMember"><b>02</b> Teammate</div><div class="squadMember"><b>03</b> Teammate</div><div class="squadMember"><b>04</b> Teammate</div></div>
- <button id="start">ENTER ISLAND</button>
+ <div id="lobby"><h2>SATYA BATTLE ARENA</h2><div class="sub">CHOOSE YOUR CHARACTER</div><div id="characterChoices"><button class="characterCard selected" data-avatar="male"><span class="charIcon">🧑</span>MALE AVATAR<small>Assault Scout</small></button><button class="characterCard" data-avatar="female"><span class="charIcon">👩</span>FEMALE AVATAR<small>Island Ranger</small></button></div><div class="sub">YOUR 4-PLAYER SQUAD</div><div id="lobbySquad"><div class="lobbyMate"><b>01 · YOU</b>Squad Leader</div><div class="lobbyMate"><b>02 · NOVA</b>Teammate</div><div class="lobbyMate"><b>03 · BLAZE</b>Teammate</div><div class="lobbyMate"><b>04 · MIRA</b>Teammate</div></div><button id="start">START SQUAD MATCH</button><div class="note">Practice squad: 3 computer teammates follow you offline. Online multiplayer is not enabled yet.</div></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -97,7 +106,9 @@ const bootL=box(-.2,.1,.12,.3,.2,.55,boots),bootR=box(.2,.1,.12,.3,.2,.55,boots)
 const pony=sphere(player,.12,-.2,2.32,-.18,hair);pony.visible=false;
 const marker=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x0b2520,transparent:true,opacity:.28}));marker.rotation.x=-Math.PI/2;marker.position.y=.03;player.add(marker);
 let femaleStyle=false;
-document.querySelector('#avatarBtn').addEventListener('click',()=>{femaleStyle=!femaleStyle;document.querySelector('#avatarBtn').textContent='AVATAR: '+(femaleStyle?'FEMALE':'MALE');shirt.color.setHex(femaleStyle?0x6b345f:0x202b35);pants.color.setHex(femaleStyle?0x303b50:0x343d48);pony.visible=femaleStyle;});
+function setAvatar(isFemale){femaleStyle=isFemale;document.querySelector('#avatarBtn').textContent='AVATAR: '+(femaleStyle?'FEMALE':'MALE');shirt.color.setHex(femaleStyle?0x6b345f:0x202b35);pants.color.setHex(femaleStyle?0x303b50:0x343d48);pony.visible=femaleStyle;document.querySelectorAll('.characterCard').forEach(card=>card.classList.toggle('selected',card.dataset.avatar===(femaleStyle?'female':'male')))}
+document.querySelectorAll('.characterCard').forEach(card=>card.addEventListener('click',()=>setAvatar(card.dataset.avatar==='female')));
+document.querySelector('#avatarBtn').addEventListener('click',()=>setAvatar(!femaleStyle));
 player.position.set(0,height(0,0),0);
 
 // Local 4-member practice squad (offline prototype companions)
@@ -130,7 +141,7 @@ const settingsPanel=document.querySelector('#settingsPanel');document.querySelec
 const sprintBtn=document.querySelector('#sprint');sprintBtn.addEventListener('pointerdown',e=>{sprinting=true;sprintBtn.classList.add('active');sprintBtn.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>sprintBtn.addEventListener(ev,()=>{sprinting=false;sprintBtn.classList.remove('active')}));
 const crouchBtn=document.querySelector('#crouch');crouchBtn.addEventListener('click',()=>{crouching=!crouching;crouchBtn.classList.toggle('active',crouching);crouchBtn.textContent=crouching?'STAND':'CROUCH'});const aimBtn=document.querySelector('#aim');aimBtn.addEventListener('click',()=>{aiming=!aiming;aimBtn.classList.toggle('active',aiming);aimBtn.textContent=aiming?'AIM ON':'AIM';camera.fov=aiming?48:66;camera.updateProjectionMatrix()});
 document.querySelector('#jump').addEventListener('click',()=>{if(started&&player.position.y<=height(player.position.x,player.position.z)+.08)yVel=7});
-document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start').style.display='none'});
+document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#lobby').style.display='none'});
 let last=performance.now(),frames=0,ft=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;frames++;ft+=dt;if(ft>.5){document.querySelector('#fps').textContent=Math.round(frames/ft);frames=ft=0}
 if(started){
