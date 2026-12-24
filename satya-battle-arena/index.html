@@ -75,6 +75,32 @@
 @keyframes logoEnter{from{opacity:0;transform:translateY(28px) scale(.82);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
 @keyframes tagEnter{from{opacity:0;letter-spacing:12px}to{opacity:1;letter-spacing:4px}}
 @keyframes loadingLine{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+
+/* Lobby layout fix: keep the main actions visible in a true 16:9 stage. */
+#lobby{aspect-ratio:16/9;background:linear-gradient(180deg,#6ba6c7 0%,#2b6481 38%,#152f45 72%,#071323 100%)}
+#lobby:after{content:"";position:absolute;inset:28% 0 0;z-index:0;pointer-events:none;background:
+ linear-gradient(180deg,transparent 0%,#0b1b2a55 40%,#06111de8 100%),
+ radial-gradient(ellipse at 50% 20%,#f8d89a88 0%,transparent 36%),
+ linear-gradient(145deg,transparent 0 28%,#203b49 28.2% 42%,transparent 42.2%),
+ linear-gradient(35deg,transparent 0 30%,#172f3d 30.2% 48%,transparent 48.2%),
+ linear-gradient(160deg,transparent 0 45%,#0d2534 45.2% 67%,transparent 67.2%)}
+.lobbyTop,.lobbyBody,.lobbyBottom{z-index:1}
+.lobbyStage{padding:8px 10px 12px;justify-content:flex-start;overflow-y:auto;scrollbar-width:thin}
+#lobby h2{margin-top:4px}
+#characterChoices{flex-shrink:0}
+#outfitPicker{max-height:54px;overflow:auto;flex-shrink:0}
+#lobbySquad{flex-shrink:0}
+#lobbyTools{flex-shrink:0}
+#start{position:relative;left:auto;top:auto;transform:none;display:block;z-index:4;flex-shrink:0;margin:8px auto 2px;min-width:min(280px,90%);padding:14px 22px;background:linear-gradient(180deg,#ffd36b,#d77a1c);color:#17202a;border:2px solid #fff1bd;border-radius:10px;box-shadow:0 5px 18px #0009;font-size:clamp(12px,1.4vw,17px);cursor:pointer}
+.lobbyNav,.lobbyTool,.lobbyFriend,.lobbyBottom button{cursor:pointer}
+.lobbyNav:active,.lobbyTool:active{transform:scale(.97);filter:brightness(1.25)}
+.lobbyBottom button{border:0;background:transparent;color:#d9ecff;font-weight:800;font-size:inherit;padding:4px 7px}
+#lobbyInfoPanel{display:none;position:absolute;z-index:22;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,88%);max-height:78%;overflow:auto;padding:18px;background:#071b31f5;border:1px solid #a9dcff;border-radius:14px;box-shadow:0 12px 40px #000c;text-align:left;color:white}
+#lobbyInfoPanel h3{margin:0 0 10px;color:#ffd36b}
+#lobbyInfoPanel p{font-size:13px;line-height:1.55}
+#lobbyInfoPanel button{padding:9px 14px;border:0;border-radius:8px;background:#ffd36b;color:#142337;font-weight:900}
+@media(max-height:520px){.lobbyTop{height:38px}.lobbyBody{padding:5px}.lobbyStage{padding:4px 6px}#lobby h2{font-size:15px}#characterChoices{margin:3px 0}#lobbySquad{margin:1px 0}#start{padding:8px 15px;margin:4px auto}}
+
 </style>
 </head>
 <body>
@@ -104,8 +130,8 @@
   </div>
   <div class="lobbyRight"><div class="lobbyFriend"><b>ONLINE FRIENDS</b>RDX_Gamer　＋</div><div class="lobbyFriend">Miss_Riya♡　＋</div><div class="lobbyFriend">King_007　＋</div><div class="lobbyFriend">Queen_999　＋</div></div>
  </div>
- <div class="lobbyBottom"><span>🌐 WORLD CHAT · Team up and explore</span><span>VAULT　│　AVATAR　│　LOADOUT　│　SETTINGS</span><span>MODE: ISLAND TEST</span></div>
-</div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Room code is a preview only. Online friend joining is not connected yet.</div></div>
+ <div class="lobbyBottom"><button data-lobby-panel="WORLD CHAT">🌐 WORLD CHAT</button><button data-lobby-panel="VAULT">VAULT</button><button data-lobby-panel="AVATAR">AVATAR</button><button data-lobby-panel="LOADOUT">LOADOUT</button><button data-lobby-panel="SETTINGS">SETTINGS</button><span>MODE: ISLAND TEST</span></div>
+</div><div id="lobbyInfoPanel"><h3 id="lobbyInfoTitle">LOBBY</h3><p id="lobbyInfoText"></p><button id="closeLobbyInfo">CLOSE</button></div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Room code is a preview only. Online friend joining is not connected yet.</div></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -201,6 +227,30 @@ const invitePanel=document.querySelector('#invitePanel');document.querySelector(
 /* Emotes animate the avatar locally */
 function playEmote(name){activeEmote=name;emoteUntil=performance.now()+2600;document.querySelector('#emotePanel').style.display='none';document.querySelector('#hint').textContent='EMOTE: '+name.toUpperCase()}
 document.querySelector('#emoteBtn').addEventListener('click',()=>{const p=document.querySelector('#emotePanel');p.style.display=p.style.display==='grid'?'none':'grid'});document.querySelector('#lobbyEmoteBtn').addEventListener('click',()=>document.querySelector('#emotePanel').style.display='grid');document.querySelectorAll('#emotePanel button').forEach(b=>b.addEventListener('click',()=>playEmote(b.dataset.emote)));
+
+/* Make every lobby menu open a usable in-game panel. */
+const infoPanel=document.querySelector('#lobbyInfoPanel');
+const infoTitle=document.querySelector('#lobbyInfoTitle');
+const infoText=document.querySelector('#lobbyInfoText');
+function openLobbyInfo(title,description){infoTitle.textContent=title;infoText.textContent=description;infoPanel.style.display='block'}
+document.querySelector('#closeLobbyInfo').addEventListener('click',()=>infoPanel.style.display='none');
+const lobbyDescriptions={
+ 'STORE':'Store preview: outfits, character styles and cosmetic items will appear here. Purchases are not enabled in this prototype.',
+ 'RANKED':'Ranked mode preview. Complete practice matches first. Online ranking will be added with the multiplayer backend.',
+ 'SEASON PASS':'Season pass preview: missions and cosmetic rewards are planned for a future update.',
+ 'MISSIONS':'Daily mission preview: explore the island, visit houses and collect practice supply crates.',
+ 'EVENTS':'Events preview: limited-time island challenges will appear here in a future update.',
+ 'WORLD CHAT':'World chat preview. Text chat between real players will be enabled after online multiplayer is connected.',
+ 'VAULT':'Vault preview: your unlocked cosmetic items will be shown here.',
+ 'AVATAR':'Choose Male or Female avatar from the two character cards in the centre of the lobby.',
+ 'LOADOUT':'Loadout preview: choose your avatar outfit in the outfit selector. Equipment slots are coming later.',
+ 'SETTINGS':'Game settings: open the in-match SETTINGS button after starting. Control positions and button size can be adjusted there.'
+};
+document.querySelectorAll('.lobbyNav').forEach(btn=>btn.addEventListener('click',()=>openLobbyInfo(btn.textContent.trim().replace(/^[^A-Z]+/,'').trim(),lobbyDescriptions[btn.textContent.trim().replace(/^[^A-Z]+/,'').trim()]||'This lobby section is ready as a preview.')));
+document.querySelectorAll('.lobbyBottom button').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.lobbyPanel;openLobbyInfo(k,lobbyDescriptions[k]||'This section is a preview.')}));
+document.querySelectorAll('.lobbyFriend').forEach((friend,i)=>{if(i===0)return;friend.style.cursor='pointer';friend.addEventListener('click',()=>openLobbyInfo('FRIEND INVITE',friend.textContent.trim()+' is a sample friend entry. Real friend invites will work after online multiplayer is connected.'))});
+document.querySelector('#lobbyEmoteBtn').addEventListener('click',()=>{document.querySelector('#lobby').style.display='none';document.querySelector('#emotePanel').style.display='grid';document.querySelector('#hint').textContent='Choose an emote, then press START MATCH in the lobby when ready.'});
+
 /* Supply crates are scattered around the expanded island */
 const lootItems=[];const lootTypes=[['SUPPLY',0xd6a84c],['MED KIT',0x4bc47a],['SHIELD',0x4c9bd6],['COINS',0xd8c45b]];
 for(let i=0;i<38;i++){const a=i*2.399,d=18+(i%10)*9,x=Math.cos(a)*d,z=Math.sin(a)*d,y=height(x,z);const crate=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.1,.65,.85),mat(0x6d5030));base.position.y=.38;base.castShadow=true;crate.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.16,.16,.9),mat(lootTypes[i%4][1]));lid.position.y=.78;crate.add(lid);const glow=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,18),new THREE.MeshBasicMaterial({color:lootTypes[i%4][1]}));glow.rotation.x=Math.PI/2;glow.position.y=1.15;crate.add(glow);crate.position.set(x,y,z);scene.add(crate);lootItems.push({group:crate,x,z,type:lootTypes[i%4][0],taken:false})}
