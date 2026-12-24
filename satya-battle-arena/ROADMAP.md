@@ -1,7 +1,7 @@
 # SATYA BATTLE ROYALE — Build Roadmap (Three.js, mobile browser)
 
-A beginner-friendly plan to grow the Step 1 prototype (`battle-royale-prototype.html`)
-into a full 3D third-person battle royale like Free Fire.
+A beginner-friendly plan to grow the Step 1 gameplay (now merged into
+`satya-battle-arena/index.html`) into a full 3D third-person battle royale like Free Fire.
 
 Engine choice: **Three.js** (plain HTML + JavaScript). It runs in any mobile browser,
 needs no install, and you already use it in SATYA BATTLE ARENA. Later the same page can
@@ -14,7 +14,7 @@ be wrapped into an Android APK with Capacitor.
 Everything lives in ONE file so it is easy to copy and run:
 
 ```
-battle-royale-prototype.html
+satya-battle-arena/index.html
 ├── <style>              HUD, joystick, buttons, overlays
 ├── <div id="game">      canvas goes here
 ├── <div id="hud">       health bar, ammo, minimap, crosshair
