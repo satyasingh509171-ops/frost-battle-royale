@@ -1,0 +1,13 @@
+LOADING SCREEN ART — image prompt (paste into an image generator)
+
+Mobile battle royale game loading screen art, stylized 3D action characters in tactical
+streetwear holding futuristic assault rifles, parachute dropping over a vibrant tropical
+island in the background, dynamic lighting, high contrast, Garena Free Fire art style,
+4k resolution.
+
+Notes for using it:
+- Generate in 16:9 (landscape) or 9:16 (portrait) depending on your loading screen.
+- Keep the centre area calmer if you want to place a logo or a progress bar on top.
+- Save the result as loading.jpg next to index.html and show it on a full-screen
+  <div id="loading"> with background-size: cover until the scene has loaded.
+- Check the licence/terms of the generator you use before publishing the art.
