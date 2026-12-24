@@ -28,7 +28,7 @@
 #start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
 @media(min-width:800px){#joystick{opacity:.55}.action{opacity:.75}}
 
-#lobby{pointer-events:auto;position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px;background:linear-gradient(135deg,#061713c9,#0c3028b8 60%,#071713d4);text-align:center;overflow:auto}
+#lobby{pointer-events:auto;position:absolute;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:12px;background:linear-gradient(135deg,#061713c9,#0c3028b8 60%,#071713d4);text-align:center;overflow:auto}
 #lobby h2{margin:0;color:#9ff3c8;font-size:clamp(20px,3vw,30px);letter-spacing:2px}#lobby .sub{font-size:11px;color:#d6e9df;letter-spacing:1px}
 #characterChoices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .characterCard{width:clamp(112px,17vw,160px);min-height:116px;border:2px solid #6c9985;border-radius:14px;background:#12352ee8;color:white;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:800}
@@ -52,6 +52,15 @@
 #emoteBtn{position:absolute;right:24px;bottom:160px;pointer-events:auto;border:1px solid #a7ffd0;background:#123b31;color:white;border-radius:9px;padding:8px 12px;font-weight:900;font-size:10px}
 #lobbySquad{margin:2px 0}
 
+
+#introScreen{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at center,#245849f5 0%,#0b211df7 55%,#030a09 100%);color:#effff5;text-align:center;transition:opacity .9s ease}
+#introLogo{font-size:clamp(28px,6vw,58px);font-weight:1000;letter-spacing:clamp(3px,1vw,9px);text-shadow:0 0 12px #8ff0c3,0 0 34px #35b77b;animation:logoEnter 1.4s cubic-bezier(.2,.8,.2,1) both}
+#introTag{font-size:clamp(10px,2vw,14px);letter-spacing:4px;color:#a8eac8;animation:tagEnter 1.2s .45s both}
+#introLine{width:min(230px,55vw);height:3px;background:#ffffff30;overflow:hidden;border-radius:5px}
+#introLine:after{content:"";display:block;width:40%;height:100%;background:#a7ffd0;box-shadow:0 0 12px #a7ffd0;animation:loadingLine 1.7s ease-in-out infinite}
+@keyframes logoEnter{from{opacity:0;transform:translateY(28px) scale(.82);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes tagEnter{from{opacity:0;letter-spacing:12px}to{opacity:1;letter-spacing:4px}}
+@keyframes loadingLine{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
 </style>
 </head>
 <body>
@@ -68,6 +77,7 @@
  <div id="settingsPanel"><h3>CONTROL SETTINGS</h3><label for="sensitivity">Camera sensitivity: <span id="sensValue">1.0x</span></label><input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"><label for="joySize">Joystick size: <span id="joyValue">116px</span></label><input id="joySize" type="range" min="90" max="150" step="2" value="116"><button id="closeSettings">DONE</button></div>
  <button id="avatarBtn">AVATAR: MALE</button>
  <div id="squadPanel"><div class="squadMember"><b>YOU</b> Squad Leader</div><div class="squadMember"><b>02</b> Teammate</div><div class="squadMember"><b>03</b> Teammate</div><div class="squadMember"><b>04</b> Teammate</div></div>
+ <div id="introScreen"><div id="introLogo">SATYA BATTLE ARENA</div><div id="introTag">ISLAND DEPLOYMENT</div><div id="introLine"></div><div class="sub">PREPARING YOUR SQUAD LOBBY</div></div>
  <div id="lobby"><h2>SATYA BATTLE ARENA</h2><div class="sub">CHOOSE YOUR CHARACTER</div><div id="characterChoices"><button class="characterCard selected" data-avatar="male"><span class="charIcon">🧑</span>MALE AVATAR<small>Assault Scout</small></button><button class="characterCard" data-avatar="female"><span class="charIcon">👩</span>FEMALE AVATAR<small>Island Ranger</small></button></div><div class="sub">CHOOSE OUTFIT · 9 SETS EACH</div><div id="outfitPicker"></div><div class="sub">YOUR 4-PLAYER LOBBY</div><div id="lobbySquad"><div class="lobbyMate"><b>🧑 01 · YOU</b>Squad Leader · READY</div><div class="lobbyMate"><b>🧑 02 · NOVA</b>Practice teammate</div><div class="lobbyMate"><b>👩 03 · BLAZE</b>Practice teammate</div><div class="lobbyMate"><b>👩 04 · MIRA</b>Practice teammate</div></div><div id="lobbyTools"><button class="lobbyTool" id="inviteBtn">INVITE FRIENDS</button><button class="lobbyTool" id="lobbyEmoteBtn">TRY EMOTES</button></div><button id="start">START SQUAD MATCH</button><div class="note">3 practice teammates are computer players. Room code is for the lobby preview only; online friend joining needs multiplayer servers.</div></div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Room code is a preview only. Online friend joining is not connected yet.</div></div>
 </div>
 <script type="module">
@@ -174,7 +184,7 @@ const settingsPanel=document.querySelector('#settingsPanel');document.querySelec
 const sprintBtn=document.querySelector('#sprint');sprintBtn.addEventListener('pointerdown',e=>{sprinting=true;sprintBtn.classList.add('active');sprintBtn.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>sprintBtn.addEventListener(ev,()=>{sprinting=false;sprintBtn.classList.remove('active')}));
 const crouchBtn=document.querySelector('#crouch');crouchBtn.addEventListener('click',()=>{crouching=!crouching;crouchBtn.classList.toggle('active',crouching);crouchBtn.textContent=crouching?'STAND':'CROUCH'});const aimBtn=document.querySelector('#aim');aimBtn.addEventListener('click',()=>{aiming=!aiming;aimBtn.classList.toggle('active',aiming);aimBtn.textContent=aiming?'AIM ON':'AIM';camera.fov=aiming?48:66;camera.updateProjectionMatrix()});
 document.querySelector('#jump').addEventListener('click',()=>{if(started&&player.position.y<=height(player.position.x,player.position.z)+.08)yVel=7});
-document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#lobby').style.display='none'});document.querySelector('#interact').addEventListener('click',interactNearby);
+const introScreen=document.querySelector('#introScreen'),lobbyScreen=document.querySelector('#lobby');setTimeout(()=>{introScreen.style.opacity='0';setTimeout(()=>{introScreen.style.display='none';lobbyScreen.style.display='flex'},900)},3000);document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#lobby').style.display='none'});document.querySelector('#interact').addEventListener('click',interactNearby);
 let last=performance.now(),frames=0,ft=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;frames++;ft+=dt;if(ft>.5){document.querySelector('#fps').textContent=Math.round(frames/ft);frames=ft=0}
 if(started){
