@@ -18,6 +18,17 @@
 #restart{pointer-events:auto;display:none;position:absolute;top:58%;left:50%;transform:translateX(-50%);padding:13px 24px;border:0;border-radius:10px;background:#5bd6ff;color:#062035;font-weight:900}
 #credit{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10px;color:#c9eaff99}
 @media(min-width:800px){#controls{padding:0 5vw}#stick{width:130px;height:130px}#knob{left:38px;top:38px}.action{width:76px;height:76px}}
+
+#lobby{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,#04101dcc,#071c2a99 55%,#07101dcc);pointer-events:auto}
+.lobby-card{width:min(86%,620px);padding:clamp(14px,3vw,28px);border:1px solid #8ee5ff99;border-radius:18px;background:linear-gradient(135deg,#071b2bee,#102e43e8);box-shadow:0 12px 50px #0009;text-align:center}
+.brand{font-size:clamp(22px,4vw,38px);font-weight:1000;letter-spacing:2px;color:#e8faff;text-shadow:0 0 18px #39c9ff}
+.subbrand{font-size:11px;letter-spacing:4px;color:#7edfff;margin:5px 0 16px}
+.mode-row{display:flex;gap:12px;justify-content:center;margin:14px 0}
+.mode{flex:1;max-width:210px;padding:14px 10px;border-radius:12px;border:1px solid #80cce766;background:#0b263bcc;color:#fff;font-weight:900;font-size:clamp(14px,2vw,19px)}
+.mode small{display:block;font-size:10px;font-weight:500;color:#b6d9e8;margin-top:5px}
+.mode.selected{border:2px solid #7ce6ff;background:linear-gradient(135deg,#15516a,#0e3049);box-shadow:0 0 18px #37c9ff66}
+#startMatch{width:min(80%,320px);padding:15px;border:0;border-radius:12px;background:linear-gradient(90deg,#f2a83b,#ffe08a);color:#172231;font-size:17px;font-weight:1000;letter-spacing:1px}
+.lobby-note{font-size:11px;color:#b4d4e2;margin-top:12px}
 </style>
 </head>
 <body>
@@ -29,7 +40,15 @@
   <div class="panel">ELIMS: <span id="elims">0</span><br><small id="bots">BOTS: 8</small></div>
   <div class="panel" id="zone">FROST ZONE: SAFE</div>
  </div>
- <div id="help">Move: joystick / WASD · Aim: drag screen · Shoot: FIRE</div>
+
+ <div id="lobby"><div class="lobby-card">
+  <div class="brand">FROST BATTLE ROYALE</div><div class="subbrand">SATYA GAMES · BATTLE ARENA</div>
+  <div style="font-size:13px;color:#d5edf7">SELECT YOUR BATTLE MODE</div>
+  <div class="mode-row"><button class="mode selected" id="soloMode">SOLO<small>Fight on your own</small></button><button class="mode" id="squadMode">SQUAD 4<small>You + 3 teammates</small></button></div>
+  <button id="startMatch">START MATCH</button>
+  <div class="lobby-note">16:9 LANDSCAPE · 3D BATTLE ARENA</div>
+ </div></div>
+\n <div id="help">Move: joystick / WASD · Aim: drag screen · Shoot: FIRE</div>
  <div id="message"></div><button id="restart">PLAY AGAIN</button>
  <div id="controls"><div id="stick"><div id="knob"></div></div><div class="actions"><button class="action" id="heal">HEAL<br>+25</button><button class="action fire" id="fire">FIRE</button></div></div>
  <div id="credit">SATYA GAMES · Browser prototype</div>
@@ -70,9 +89,15 @@ const allies=[];
 for(let i=0;i<3;i++){const gender=i===1?'girl':i===2?'boy':'girl';const colors=[0x27a66b,0xd28a35,0x7654c8];const mesh=makeFighter(gender,colors[i]);scene.add(mesh);allies.push({mesh,slot:i})}
 const bots=[];for(let i=0;i<8;i++){let b=makeFighter('boy',0xc43b48);let a=i/8*Math.PI*2;b.position.set(Math.cos(a)*22,0,Math.sin(a)*22);scene.add(b);bots.push({mesh:b,hp:100,attack:0,alive:true})}
 const zone=new THREE.Mesh(new THREE.RingGeometry(35.2,35.7,96),new THREE.MeshBasicMaterial({color:0x38bfff,side:THREE.DoubleSide}));zone.rotation.x=-Math.PI/2;zone.position.y=.08;scene.add(zone);
-let hp=100,elims=0,angle=0,moveX=0,moveY=0,gameOver=false,healUsed=false,fireCooldown=0,zoneRadius=36,zoneClock=0;
+let hp=100,elims=0,angle=0,moveX=0,moveY=0,gameOver=false,gameStarted=false,squadMode=false,healUsed=false,fireCooldown=0,zoneRadius=36,zoneClock=0;
 const hpEl=document.querySelector('#hp'),health=document.querySelector('#health'),elimEl=document.querySelector('#elims'),botsEl=document.querySelector('#bots'),zoneEl=document.querySelector('#zone'),msg=document.querySelector('#message'),restart=document.querySelector('#restart');
-function updateHud(){hpEl.textContent='HP '+Math.max(0,Math.ceil(hp));health.style.width=Math.max(0,hp)+'%';elimEl.textContent=elims;botsEl.textContent='BOTS: '+bots.filter(b=>b.alive).length}
+
+const lobbyEl=document.querySelector('#lobby'),soloBtn=document.querySelector('#soloMode'),squadBtn=document.querySelector('#squadMode');
+function chooseMode(squad){squadMode=squad;soloBtn.classList.toggle('selected',!squad);squadBtn.classList.toggle('selected',squad)}
+soloBtn.addEventListener('click',()=>chooseMode(false));
+squadBtn.addEventListener('click',()=>chooseMode(true));
+document.querySelector('#startMatch').addEventListener('click',()=>{gameStarted=true;lobbyEl.style.display='none';allies.forEach(a=>{a.mesh.visible=squadMode});document.querySelector('#bots').textContent='BOTS: 8';});
+\nfunction updateHud(){hpEl.textContent='HP '+Math.max(0,Math.ceil(hp));health.style.width=Math.max(0,hp)+'%';elimEl.textContent=elims;botsEl.textContent='BOTS: '+bots.filter(b=>b.alive).length}
 function endGame(win){gameOver=true;msg.style.display='block';msg.textContent=win?'VICTORY ROYALE!':'YOU WERE ELIMINATED';restart.style.display='block'}
 function shoot(){if(gameOver||fireCooldown>0)return;fireCooldown=.28;let target=null,best=.35;let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));for(const b of bots){if(!b.alive)continue;let d=new THREE.Vector3().subVectors(b.mesh.position,player.position);let dist=d.length();d.y=0;d.normalize();let dot=forward.dot(d);if(dot>best&&dist<32){best=dot;target=b}}if(target){target.hp-=42;if(target.hp<=0){target.alive=false;scene.remove(target.mesh);elims++;updateHud();if(!bots.some(b=>b.alive))endGame(true)}}}
 document.querySelector('#fire').addEventListener('click',e=>{e.preventDefault();shoot()});
