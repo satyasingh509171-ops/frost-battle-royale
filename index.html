@@ -53,16 +53,29 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),snow);ground.rotati
 const grid=new THREE.GridHelper(150,60,0x9dc9dc,0xc3e3ef);grid.position.y=.025;scene.add(grid);
 const obstacles=[];
 for(let i=0;i<34;i++){let x=(Math.random()-.5)*76,z=(Math.random()-.5)*76;if(Math.hypot(x,z)<9)continue;let w=1.5+Math.random()*3,h=1.5+Math.random()*4,d=1.5+Math.random()*3;let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),i%3?ice:dark);m.position.set(x,h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);obstacles.push(m)}
-function makeFighter(color){let g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.85,4,8),mat(color));body.position.y=1.05;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0xffd7bd));head.position.y=1.92;g.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.25),dark);pack.position.set(0,1.15,-.43);g.add(pack);return g}
-const player=makeFighter(0x168fbd);scene.add(player);player.position.set(0,0,0);
-const bots=[];for(let i=0;i<8;i++){let b=makeFighter(0xc43b48);let a=i/8*Math.PI*2;b.position.set(Math.cos(a)*22,0,Math.sin(a)*22);scene.add(b);bots.push({mesh:b,hp:100,attack:0,alive:true})}
+function makeFighter(gender,color){
+ let g=new THREE.Group(),skin=mat(0xd9a985),shirt=mat(color),pants=mat(0x202b3c),hair=mat(gender==='girl'?0x24170f:0x30251d);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,8),shirt);torso.position.y=1.18;torso.castShadow=true;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skin);head.position.y=1.92;head.castShadow=true;g.add(head);
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.30,16,10,0,Math.PI*2,0,Math.PI*.58),hair);hairCap.position.y=2.02;g.add(hairCap);
+ if(gender==='girl'){const backHair=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.48,4,8),hair);backHair.position.set(0,1.83,-.23);g.add(backHair)}
+ else {const fringe=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.24),hair);fringe.position.set(0,2.08,.12);g.add(fringe)}
+ const armGeo=new THREE.CapsuleGeometry(.12,.48,3,6),legGeo=new THREE.CapsuleGeometry(.15,.55,3,6);
+ for(const side of [-1,1]){let arm=new THREE.Mesh(armGeo,shirt);arm.position.set(side*.48,1.22,0);arm.rotation.z=side*-.12;g.add(arm);let leg=new THREE.Mesh(legGeo,pants);leg.position.set(side*.19,.42,0);g.add(leg);let boot=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.38),dark);boot.position.set(side*.19,.10,.07);g.add(boot)}
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.55,.22),dark);pack.position.set(0,1.22,-.39);g.add(pack);
+ return g
+}
+const player=makeFighter('boy',0x168fbd);scene.add(player);player.position.set(0,0,0);
+const allies=[];
+for(let i=0;i<3;i++){const gender=i===1?'girl':i===2?'boy':'girl';const colors=[0x27a66b,0xd28a35,0x7654c8];const mesh=makeFighter(gender,colors[i]);scene.add(mesh);allies.push({mesh,slot:i})}
+const bots=[];for(let i=0;i<8;i++){let b=makeFighter('boy',0xc43b48);let a=i/8*Math.PI*2;b.position.set(Math.cos(a)*22,0,Math.sin(a)*22);scene.add(b);bots.push({mesh:b,hp:100,attack:0,alive:true})}
 const zone=new THREE.Mesh(new THREE.RingGeometry(35.2,35.7,96),new THREE.MeshBasicMaterial({color:0x38bfff,side:THREE.DoubleSide}));zone.rotation.x=-Math.PI/2;zone.position.y=.08;scene.add(zone);
 let hp=100,elims=0,angle=0,moveX=0,moveY=0,gameOver=false,healUsed=false,fireCooldown=0,zoneRadius=36,zoneClock=0;
 const hpEl=document.querySelector('#hp'),health=document.querySelector('#health'),elimEl=document.querySelector('#elims'),botsEl=document.querySelector('#bots'),zoneEl=document.querySelector('#zone'),msg=document.querySelector('#message'),restart=document.querySelector('#restart');
 function updateHud(){hpEl.textContent='HP '+Math.max(0,Math.ceil(hp));health.style.width=Math.max(0,hp)+'%';elimEl.textContent=elims;botsEl.textContent='BOTS: '+bots.filter(b=>b.alive).length}
 function endGame(win){gameOver=true;msg.style.display='block';msg.textContent=win?'VICTORY ROYALE!':'YOU WERE ELIMINATED';restart.style.display='block'}
-function shoot(){if(gameOver||fireCooldown>0)return;fireCooldown=.28;let target=null,best=.96;let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));for(const b of bots){if(!b.alive)continue;let d=new THREE.Vector3().subVectors(b.mesh.position,player.position);let dist=d.length();d.y=0;d.normalize();let dot=forward.dot(d);if(dot>best&&dist<32){best=dot;target=b}}if(target){target.hp-=42;if(target.hp<=0){target.alive=false;scene.remove(target.mesh);elims++;updateHud();if(!bots.some(b=>b.alive))endGame(true)}}}
-document.querySelector('#fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+function shoot(){if(gameOver||fireCooldown>0)return;fireCooldown=.28;let target=null,best=.35;let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));for(const b of bots){if(!b.alive)continue;let d=new THREE.Vector3().subVectors(b.mesh.position,player.position);let dist=d.length();d.y=0;d.normalize();let dot=forward.dot(d);if(dot>best&&dist<32){best=dot;target=b}}if(target){target.hp-=42;if(target.hp<=0){target.alive=false;scene.remove(target.mesh);elims++;updateHud();if(!bots.some(b=>b.alive))endGame(true)}}}
+document.querySelector('#fire').addEventListener('click',e=>{e.preventDefault();shoot()});
 document.querySelector('#heal').addEventListener('pointerdown',e=>{e.preventDefault();if(!healUsed&&!gameOver&&hp>0){hp=Math.min(100,hp+25);healUsed=true;document.querySelector('#heal').textContent='USED';updateHud()}});
 restart.onclick=()=>location.reload();
 let stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),stickId=null;
@@ -80,6 +93,7 @@ let last=performance.now();
 function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(!gameOver){
  fireCooldown=Math.max(0,fireCooldown-dt);let kx=(keys.d?1:0)-(keys.a?1:0),ky=(keys.s?1:0)-(keys.w?1:0);let x=moveX+kx,y=moveY+ky;let len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
  let forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle)),right=new THREE.Vector3(forward.z,0,-forward.x);player.position.addScaledVector(right,x*8*dt);player.position.addScaledVector(forward,-y*8*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-68,68);player.position.z=THREE.MathUtils.clamp(player.position.z,-68,68);player.rotation.y=angle;
+ for(const ally of allies){const side=(ally.slot-1)*1.5;const targetPos=player.position.clone().add(new THREE.Vector3(-Math.sin(angle)*3+Math.cos(angle)*side,0,-Math.cos(angle)*3-Math.sin(angle)*side));ally.mesh.position.lerp(targetPos,.045);ally.mesh.rotation.y=angle}
  for(const b of bots){if(!b.alive)continue;let dir=new THREE.Vector3().subVectors(player.position,b.mesh.position);let dist=dir.length();if(dist>1.8){dir.normalize();b.mesh.position.addScaledVector(dir,2.15*dt);b.mesh.rotation.y=Math.atan2(dir.x,dir.z)}else{b.attack-=dt;if(b.attack<=0){hp-=7;b.attack=1.15;updateHud();if(hp<=0)endGame(false)}}}
  zoneClock+=dt;if(zoneClock>13){zoneClock=0;zoneRadius=Math.max(13,zoneRadius-3);zone.scale.setScalar(zoneRadius/36)}
  zone.position.set(0,.08,0);if(Math.hypot(player.position.x,player.position.z)>zoneRadius){hp-=5*dt;updateHud();zoneEl.textContent='OUTSIDE ZONE!';if(hp<=0)endGame(false)}else zoneEl.textContent='FROST ZONE: '+Math.round(zoneRadius)+'m';
