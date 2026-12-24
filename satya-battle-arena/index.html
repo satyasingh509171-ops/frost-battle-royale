@@ -14,7 +14,7 @@
 #stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8;border:2px solid white}
 #actions{pointer-events:auto;position:absolute;right:22px;bottom:26px;display:flex;gap:12px;align-items:end}
 .action{border:1px solid #ffffffaa;background:#153a3dcc;color:white;border-radius:50%;width:62px;height:62px;font-weight:bold}
-#start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
+#avatarBtn{pointer-events:auto;position:absolute;top:62px;left:16px;background:#102b2bdc;color:white;border:1px solid #9de6c4;border-radius:10px;padding:9px 12px;font-weight:800;font-size:11px;letter-spacing:.5px}\n#start{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2925eF;color:white;border:1px solid #9de6c4;padding:18px 26px;border-radius:14px;font-weight:900;letter-spacing:1px}
 @media(min-width:800px){#joystick{opacity:.55}.action{opacity:.75}}
 </style>
 </head>
@@ -26,7 +26,7 @@
  <div id="hint">WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE</div>
  <div id="joystick"><div id="stick"></div></div>
  <div id="actions"><button class="action" id="jump">JUMP</button><button class="action" id="look">LOOK</button></div>
- <button id="start">ENTER ISLAND</button>
+ <button id="avatarBtn">AVATAR: MALE</button>\n <button id="start">ENTER ISLAND</button>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -54,16 +54,23 @@ house(-19,-13,9,8);house(-5,-20,7,7);house(16,-12,9,8);house(20,10,8,7);house(-1
 function strip(x,z,w,d,rot=0){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),road);o.rotation.x=-Math.PI/2;o.rotation.z=rot;o.position.set(x,height(x,z)+.12,z);scene.add(o)}
 strip(0,0,5,70);strip(0,0,75,4,Math.PI/2);
 for(let i=0;i<18;i++){const x=-32+i*3.8,z=4+Math.sin(i*.7)*2;box(x,height(x,z)+.12,z,.45,.16,.45,mat(0xe2d9b8))}
-// Human-like original placeholder avatar built from articulated-looking primitives
+// Original stylized avatar with articulated limbs and selectable character style
 const player=new THREE.Group();scene.add(player);
 const skin=mat(0xb97852), shirt=mat(0x202b35), pants=mat(0x343d48), boots=mat(0x171c20), hair=mat(0x211b18);
 function sphere(parent,r,x,y,z,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 function limb(parent,a,b,r1,r2,m){const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,v.length(),10),m);o.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.castShadow=true;parent.add(o);return o}
-sphere(player,.48,0,1.55,0,shirt);sphere(player,.27,0,2.25,0,skin);sphere(player,.28,0,2.43,-.015,hair);
-limb(player,[-.28,1.75,0],[-.43,1.05,0],.14,.10,shirt);limb(player,[.28,1.75,0],[.43,1.05,0],.14,.10,shirt);
-limb(player,[-.2,1.0,0],[-.22,.18,0],.17,.12,pants);limb(player,[.2,1.0,0],[.22,.18,0],.17,.12,pants);
-box(0,.1,.05,.58,.2,.75,boots);
+const torso=sphere(player,.48,0,1.55,0,shirt);sphere(player,.25,0,2.25,0,skin);const hairCap=sphere(player,.28,0,2.43,-.015,hair);
+const armL=new THREE.Group(),armR=new THREE.Group(),legL=new THREE.Group(),legR=new THREE.Group();
+armL.position.set(-.29,1.82,0);armR.position.set(.29,1.82,0);legL.position.set(-.2,1.02,0);legR.position.set(.2,1.02,0);
+player.add(armL,armR,legL,legR);
+limb(armL,[0,0,0],[-.12,-.68,0],.14,.10,shirt);limb(armR,[0,0,0],[.12,-.68,0],.14,.10,shirt);
+sphere(armL,.105,-.12,-.68,0,skin);sphere(armR,.105,.12,-.68,0,skin);
+limb(legL,[0,0,0],[-.02,-.78,0],.17,.12,pants);limb(legR,[0,0,0],[.02,-.78,0],.17,.12,pants);
+box(-.2,.1,.05,.3,.2,.75,boots);box(.2,.1,.05,.3,.2,.75,boots);
+const pony=sphere(player,.12,-.2,2.32,-.18,hair);pony.visible=false;
 const marker=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x0b2520,transparent:true,opacity:.28}));marker.rotation.x=-Math.PI/2;marker.position.y=.03;player.add(marker);
+let femaleStyle=false;
+document.querySelector('#avatarBtn').addEventListener('click',()=>{femaleStyle=!femaleStyle;document.querySelector('#avatarBtn').textContent='AVATAR: '+(femaleStyle?'FEMALE':'MALE');shirt.color.setHex(femaleStyle?0x6b345f:0x202b35);pants.color.setHex(femaleStyle?0x303b50:0x343d48);pony.visible=femaleStyle;});
 player.position.set(0,height(0,0),0);
 let started=false,moveX=0,moveZ=0,yVel=0,camYaw=0,camPitch=.18;const keys={};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -80,7 +87,7 @@ document.querySelector('#jump').addEventListener('click',()=>{if(started&&player
 document.querySelector('#start').addEventListener('click',()=>{started=true;document.querySelector('#start').style.display='none'});
 let last=performance.now(),frames=0,ft=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;frames++;ft+=dt;if(ft>.5){document.querySelector('#fps').textContent=Math.round(frames/ft);frames=ft=0}
-if(started){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=7;const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-54,54);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-54,54);player.position.y=height(player.position.x,player.position.z);if(l>.08)player.rotation.y=Math.atan2(dx,dz);if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
+if(started){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=7;const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-54,54);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-54,54);player.position.y=height(player.position.x,player.position.z);if(l>.08){player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
 const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);renderer.render(scene,camera)}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
