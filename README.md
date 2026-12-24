@@ -22,4 +22,14 @@ This is an early playable prototype, not a finished commercial battle-royale gam
 ## Godot project
 The Godot 4 project files are in `project.godot`, `main.tscn` and `scripts/`. The browser build is independent and can be tested without opening Godot.
 
+
+## Winterlands winter event
+Both browser builds now carry the **Winterlands** winter event (SATYA's own branding, no third-party names):
+
+- Lobby promo slides carousel: 8 event slides (frost fortress, festive wonderland, yeti ride, frost castle, snowy owl, collapsing ground, 50 competitors / 18 minutes, event card).
+- Snow theme with falling snow (the arena island is now a frozen map).
+- New winter features: **Frost Fortress** (place an ice wall), **Snowy Owl** (grab and fly), **collapsing ice ground**, **Yeti ride**, **Frost Castle** landmark, **50 competitors** and an **18:00 match timer**.
+
+Buttons: arena has FORT and OWL in the action grid; the root game has FORT, OWL and YETI next to HEAL and FIRE. The promo slides open from the lobby (the arena shows them automatically once after the intro).
+
 Made by **SATYA GAMES**.

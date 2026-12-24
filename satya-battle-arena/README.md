@@ -9,6 +9,13 @@ An original third-person 3D battle-royale prototype by SATYA GAMES.
 - Original placeholder humanoid character; replace with properly licensed realistic character models as the project grows.
 - This is a starter prototype, not a complete online multiplayer game.
 
+
+## Winterlands winter event
+- 8-slide Winterlands promo carousel in the lobby (auto-opens once after the intro, also the \u2744 WINTERLANDS button and the EVENTS panel).
+- Snow theme: frozen island, falling snow, Frost Castle landmark.
+- Winter features: Frost Fortress (FORT button), Snowy Owl escape (OWL button), collapsing ice ground, Yeti ride (a drivable yeti), 50 competitors and an 18:00 match timer.
+- All wording and art is original SATYA branding; no third-party game names or logos are used.
+
 ## Run
 Open `index.html` in a modern browser with internet access (Three.js is loaded from a CDN).
 

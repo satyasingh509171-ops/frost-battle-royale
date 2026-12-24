@@ -14,7 +14,7 @@
 #hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:12px;background:#102b2bb0;padding:8px 12px;border-radius:20px;white-space:nowrap}
 #joystick{pointer-events:auto;position:absolute;left:24px;bottom:28px;width:116px;height:116px;border:2px solid #ffffff80;border-radius:50%;background:#102b2b55}
 #stick{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8;border:2px solid white}
- #actions{pointer-events:auto;position:absolute;right:22px;bottom:20px;display:grid;grid-template-columns:repeat(2,64px);grid-template-rows:repeat(3,58px);gap:9px;align-items:center;justify-items:center}
+ #actions{pointer-events:auto;position:absolute;right:22px;bottom:20px;display:grid;grid-template-columns:repeat(2,64px);grid-template-rows:repeat(4,58px);gap:9px;align-items:center;justify-items:center}
 .action{border:1px solid #ffffffbb;background:#153a3ddd;color:white;border-radius:50%;width:58px;height:58px;font-weight:900;font-size:11px;box-shadow:0 3px 12px #0008;touch-action:none}
 .action.active{background:#b87928eF;border-color:#ffe0a1}
 #lookPad{pointer-events:auto;position:absolute;right:10px;top:24%;width:34%;height:48%;border-radius:18px;background:#ffffff08;border:1px dashed #ffffff20;touch-action:none}
@@ -117,6 +117,24 @@
 .settingsRow select{max-width:52%;background:#252d42;color:#fff;border:1px solid #8c96ad;padding:6px;border-radius:4px}
 .settingsRow button{background:#f4bd32;color:#1b1b22;border:0;border-radius:5px;padding:7px 10px;font-weight:900}
 #settingsPanel .settingsFoot{display:flex;justify-content:flex-end;margin-top:10px}
+
+/* ================= WINTERLANDS EVENT ================= */
+#winterlands{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#04101ce6;padding:2%}
+#winterlands.on{display:flex}
+.wlCard{position:relative;width:min(96%,900px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid #8fd4ff99;box-shadow:0 16px 60px #000c;background:#0a1c3a;color:#fff;text-align:left;font-family:Arial,sans-serif}
+#wlSlide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(10px,2.4vw,26px);background:linear-gradient(160deg,#2a6bd6,#1a2a70 58%,#081226)}
+#wlSlide:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 74% 26%,#bfe9ff66,transparent 48%),repeating-linear-gradient(115deg,#ffffff12 0 8px,transparent 8px 24px);pointer-events:none}
+.wlBrand{position:absolute;top:clamp(6px,1.2vw,14px);left:clamp(8px,1.4vw,18px);font-weight:1000;font-style:italic;font-size:clamp(10px,1.5vw,17px);letter-spacing:1px;text-shadow:0 2px 6px #000}
+.wlBrand small{display:block;font-size:.55em;letter-spacing:3px;color:#a9e6ff;font-weight:800}
+.wlBadge{position:absolute;top:clamp(6px,1.2vw,14px);right:clamp(8px,1.4vw,18px);font-weight:900;font-size:clamp(8px,1vw,12px);letter-spacing:2px;color:#d9f2ff;text-align:right;line-height:1.15}
+.wlIcon{position:absolute;right:6%;top:12%;font-size:clamp(44px,10vw,120px);filter:drop-shadow(0 8px 18px #000a)}
+.wlTitle{position:relative;font-weight:1000;font-style:italic;font-size:clamp(16px,3.4vw,38px);line-height:1.05;letter-spacing:.5px;text-transform:uppercase;text-shadow:0 3px 0 #0b2c66,0 6px 18px #000}
+.wlSub{position:relative;margin-top:6px;font-weight:900;font-style:italic;font-size:clamp(9px,1.35vw,15px);letter-spacing:.6px;text-transform:uppercase;color:#e8f7ff;background:#0b3d8f99;border-left:4px solid #67d2ff;padding:4px 10px;align-self:flex-start}
+.wlNav{position:absolute;bottom:8px;right:10px;display:flex;gap:6px;z-index:2}
+.wlNav button{border:1px solid #8fd4ff88;background:#0a2a5ce0;color:#fff;border-radius:8px;padding:6px 11px;font-weight:900;font-size:11px;cursor:pointer}
+.wlDots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:2}
+.wlDots i{width:7px;height:7px;border-radius:50%;background:#ffffff55}
+.wlDots i.on{background:#ffe36c}
 </style>
 </head>
 <body>
@@ -124,11 +142,11 @@
 <div id="rotateNotice">PLEASE ROTATE YOUR PHONE<br>TO LANDSCAPE MODE (16:9)</div>
 <div id="hud">
  <div class="brand">SATYA <span style="color:#8ff0c3">BATTLE ARENA</span></div>
- <div id="miniMap"><canvas id="miniMapCanvas" width="256" height="256"></canvas></div><div id="compass">N · NE · E · SE · S<small id="directionText">HEADING: NORTH</small></div><div class="stats">MODE: ISLAND TEST<br>PLAYERS: <span id="squadCount">1 / 4</span><br>LOOT: <span id="lootCount">0</span><br>FPS: <span id="fps">--</span></div>
+ <div id="miniMap"><canvas id="miniMapCanvas" width="256" height="256"></canvas></div><div id="compass">N · NE · E · SE · S<small id="directionText">HEADING: NORTH</small></div><div class="stats">MODE: WINTERLANDS<br>COMPETITORS: <span id="squadCount">50</span><br>TIME: <span id="matchTimer">18:00</span><br>LOOT: <span id="lootCount">0</span><br>FPS: <span id="fps">--</span></div>
  <div id="hint">WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE</div>
  <div id="joystick"><div id="stick"></div></div>
  <div id="lookPad" aria-label="Drag to rotate camera"></div>
- <div id="actions"><button class="action" id="aim">AIM</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">RUN</button><button class="action" id="crouch">CROUCH</button><button class="action" id="interact">USE</button><button class="action" id="fire">FIRE</button><button class="action" id="drive">DRIVE</button></div>
+ <div id="actions"><button class="action" id="aim">AIM</button><button class="action" id="jump">JUMP</button><button class="action" id="sprint">RUN</button><button class="action" id="crouch">CROUCH</button><button class="action" id="interact">USE</button><button class="action" id="fire">FIRE</button><button class="action" id="drive">DRIVE</button><button class="action" id="fortress">FORT</button><button class="action" id="owlBtn">OWL</button></div>
  <button id="settingsBtn">⚙ SETTINGS</button><button id="emoteBtn">EMOTES</button><div id="emotePanel"><button data-emote="wave">👋 WAVE</button><button data-emote="dance">💃 DANCE</button><button data-emote="cheer">🙌 CHEER</button><button data-emote="clap">👏 CLAP</button></div><div id="lootToast"></div>
  <div id="settingsPanel"><h3>⚙ GAME SETTINGS</h3><div id="settingsTabs"><button class="active" data-settings-tab="basic">BASIC</button><button data-settings-tab="sensitivity">SENSITIVITY</button><button data-settings-tab="controls">CONTROLS</button><button data-settings-tab="pickup">AUTO PICKUP</button><button data-settings-tab="display">DISPLAY</button><button data-settings-tab="sound">SOUND</button><button data-settings-tab="recording">RECORDING</button><button data-settings-tab="vibration">VIBRATION</button><button data-settings-tab="network">NETWORK</button></div><section class="settingsPage active" data-settings-page="basic"><div class="settingsRow"><span>Language</span><select><option>English</option><option>Hindi</option></select></div><div class="settingsRow"><span>Show minimap</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Show compass direction</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Hints</span><button data-toggle>ON</button></div></section><section class="settingsPage" data-settings-page="sensitivity"><div class="settingsRow"><span>Camera sensitivity <b id="sensValue">1.0x</b></span><input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></div><div class="settingsRow"><span>Aim sensitivity</span><input id="aimSensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></div><div class="settingsRow"><span>Scope sensitivity</span><input id="scopeSensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></div></section><section class="settingsPage" data-settings-page="controls"><div class="settingsRow"><span>Joystick size <b id="joyValue">116px</b></span><input id="joySize" type="range" min="90" max="150" step="2" value="116"></div><div class="settingsRow"><span>Action button size <b id="buttonValue">58px</b></span><input id="buttonSize" type="range" min="42" max="84" step="2" value="58"></div><div class="settingsRow"><span>Button transparency <b id="opacityValue">85%</b></span><input id="buttonOpacity" type="range" min="20" max="100" value="85"></div><div class="settingsRow"><span>Custom HUD editor</span><button id="layoutEdit">MOVE BUTTONS: OFF</button></div><div class="settingsRow"><span>Restore HUD layout</span><button id="resetLayout">RESET</button></div></section><section class="settingsPage" data-settings-page="pickup"><div class="settingsRow"><span>Auto pickup supplies</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Med kits</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Ammo</span><button data-toggle>ON</button></div><div class="settingsRow"><span>Coins and shields</span><button data-toggle>ON</button></div></section><section class="settingsPage" data-settings-page="display"><div class="settingsRow"><span>Graphics</span><select id="graphicsQuality"><option>Smooth</option><option>Standard</option><option>Ultra</option></select></div><div class="settingsRow"><span>Resolution</span><select id="resolutionQuality"><option>Normal</option><option>High</option></select></div><div class="settingsRow"><span>Shadows</span><button data-toggle>OFF</button></div><div class="settingsRow"><span>Frame rate</span><select id="frameRate"><option>Normal</option><option>High</option></select></div></section><section class="settingsPage" data-settings-page="sound"><div class="settingsRow"><span>Master volume <b id="masterValue">80%</b></span><input id="masterVolume" type="range" min="0" max="100" value="80"></div><div class="settingsRow"><span>Music volume <b id="musicValue">0%</b></span><input id="musicVolume" type="range" min="0" max="100" value="0"></div><div class="settingsRow"><span>Sound effects <b id="effectsValue">85%</b></span><input id="effectsVolume" type="range" min="0" max="100" value="85"></div><div class="settingsRow"><span>Sound test</span><button id="soundTest">PLAY TEST</button></div><p style="font-size:11px;color:#cbd5e8">Original synthesized game sounds. Music is currently off.</p></section><section class="settingsPage" data-settings-page="recording"><div class="settingsRow"><span>Screen recording</span><button id="recordScreen">START RECORDING</button></div><div class="settingsRow"><span>Recording quality</span><select id="recordQuality"><option>Standard</option><option>High</option></select></div></section><section class="settingsPage" data-settings-page="vibration"><div class="settingsRow"><span>Vibration feedback</span><button id="vibrationToggle" data-toggle>OFF</button></div><div class="settingsRow"><span>Button feedback</span><button data-toggle>ON</button></div></section><section class="settingsPage" data-settings-page="network"><div class="settingsRow"><span>Connection</span><b>OFFLINE PROTOTYPE</b></div><div class="settingsRow"><span>Network diagnostics</span><button id="networkCheck">CHECK</button></div><p style="font-size:11px;color:#cbd5e8">Online multiplayer and live server status are not connected yet.</p></section><div class="settingsFoot"><button id="closeSettings">DONE</button></div></div>
  <button id="avatarBtn">AVATAR: MALE</button>
@@ -142,12 +160,12 @@
    <div id="characterChoices"><button class="characterCard selected" data-avatar="male"><span class="charIcon">🧑🏻‍🚀</span>MALE AVATAR<small>Assault Scout</small></button><button class="characterCard" data-avatar="female"><span class="charIcon">👩🏻‍🚀</span>FEMALE AVATAR<small>Island Ranger</small></button></div>
    <div class="sub">CHOOSE OUTFIT · 9 SETS EACH</div><div id="outfitPicker"></div>
    <div class="sub">YOUR 4-PLAYER SQUAD</div><div id="lobbySquad"><div class="lobbyMate"><b>🧑🏻‍🚀 01 · YOU</b>Squad Leader · READY</div><div class="lobbyMate"><b>🧑🏻‍🎤 02 · NOVA</b>Practice teammate</div><div class="lobbyMate"><b>👩🏻‍🚀 03 · BLAZE</b>Practice teammate</div><div class="lobbyMate"><b>👩🏻‍🎤 04 · MIRA</b>Practice teammate</div></div>
-   <div id="lobbyTools"><button class="lobbyTool" id="inviteBtn">＋ INVITE FRIENDS</button><button class="lobbyTool" id="lobbyEmoteBtn">EMOTES</button></div><button id="start">START SQUAD MATCH</button><div class="note">Practice teammates are computer players. Online friend joining will be added with multiplayer servers.</div>
+   <div id="lobbyTools"><button class="lobbyTool" id="inviteBtn">＋ INVITE FRIENDS</button><button class="lobbyTool" id="lobbyEmoteBtn">EMOTES</button><button class="lobbyTool" id="wlOpen">&#10052; WINTERLANDS</button></div><button id="start">START SQUAD MATCH</button><div class="note">Practice teammates are computer players. Online friend joining will be added with multiplayer servers.</div>
   </div>
   <div class="lobbyRight"><div class="lobbyFriend"><b>ONLINE FRIENDS</b>RDX_Gamer　＋</div><div class="lobbyFriend">Miss_Riya♡　＋</div><div class="lobbyFriend">King_007　＋</div><div class="lobbyFriend">Queen_999　＋</div></div>
  </div>
  <div class="lobbyBottom"><button data-lobby-panel="WORLD CHAT">🌐 WORLD CHAT</button><button data-lobby-panel="VAULT">VAULT</button><button data-lobby-panel="AVATAR">AVATAR</button><button data-lobby-panel="LOADOUT">LOADOUT</button><button data-lobby-panel="SETTINGS">SETTINGS</button><span>MODE: ISLAND TEST</span></div>
-</div><div id="lobbyInfoPanel"><h3 id="lobbyInfoTitle">LOBBY</h3><p id="lobbyInfoText"></p><button id="closeLobbyInfo">CLOSE</button></div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Room code is a preview only. Online friend joining is not connected yet.</div></div>
+</div><div id="winterlands"><div class="wlCard"><div id="wlSlide"></div><div class="wlDots" id="wlDots"></div><div class="wlNav"><button id="wlPrev">&#8249;</button><button id="wlNext">&#8250;</button><button id="wlClose">CLOSE</button></div></div></div><div id="lobbyInfoPanel"><h3 id="lobbyInfoTitle">LOBBY</h3><p id="lobbyInfoText"></p><button id="closeLobbyInfo">CLOSE</button></div><div id="invitePanel"><b>INVITE YOUR FRIENDS</b><div class="note">ROOM CODE</div><div id="inviteCode">SATYA-4P</div><button id="copyInvite">COPY CODE</button><button id="closeInvite">CLOSE</button><div class="note">Room code is a preview only. Online friend joining is not connected yet.</div></div>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -232,7 +250,7 @@ function makeTeammate(color,index){
  g.position.set(-1+index*2,height(-1+index*2,0),0);g.rotation.y=Math.PI;scene.add(g);return g;
 }
 for(let i=0;i<3;i++)squad.push(makeTeammate(squadColors[i],i));
-document.querySelector('#squadCount').textContent='4 / 4';
+document.querySelector('#squadCount').textContent='50';
 /* Outfit collection: nine selectable looks for each avatar style */
 const outfits={male:[['Ranger',0x263e55,0x303944],['Desert',0xb38b54,0x5c4b36],['Neon',0x1b8b82,0x202c38],['Crimson',0x8c2e36,0x292c38],['Arctic',0x9dbdc7,0x42566a],['Shadow',0x24272d,0x171a20],['Jungle',0x426447,0x344237],['Royal',0x4d3e82,0x34324d],['Gold',0x9a7937,0x37302a]],female:[['Violet',0x75436f,0x34364f],['Sunset',0xc45d42,0x49354a],['Ocean',0x277c91,0x283d51],['Rose',0xa84c70,0x453449],['Arctic',0x9dbdc7,0x42566a],['Shadow',0x24272d,0x171a20],['Jungle',0x426447,0x344237],['Royal',0x4d3e82,0x34324d],['Gold',0x9a7937,0x37302a]]};
 let selectedOutfit=0;const outfitPicker=document.querySelector('#outfitPicker');
@@ -255,7 +273,7 @@ const lobbyDescriptions={
  'RANKED':'Ranked mode preview. Complete practice matches first. Online ranking will be added with the multiplayer backend.',
  'SEASON PASS':'Season pass preview: missions and cosmetic rewards are planned for a future update.',
  'MISSIONS':'Daily mission preview: explore the island, visit houses and collect practice supply crates.',
- 'EVENTS':'Events preview: limited-time island challenges will appear here in a future update.',
+ 'EVENTS':'WINTERLANDS WINTER EVENT is live: frost fortress, snowy owl escape, collapsing ice, yeti ride and the Frost Castle. Tap the \u2744 WINTERLANDS button in the lobby to view all event slides.',
  'WORLD CHAT':'World chat preview. Text chat between real players will be enabled after online multiplayer is connected.',
  'VAULT':'Vault preview: your unlocked cosmetic items will be shown here.',
  'AVATAR':'Choose Male or Female avatar from the two character cards in the centre of the lobby.',
@@ -321,7 +339,7 @@ if(started){
  squad.forEach((mate,i)=>{const o=followOffsets[i],fx=player.position.x+o[0]*Math.cos(camYaw)+o[1]*Math.sin(camYaw),fz=player.position.z-o[0]*Math.sin(camYaw)+o[1]*Math.cos(camYaw);mate.position.x=THREE.MathUtils.lerp(mate.position.x,fx,.035);mate.position.z=THREE.MathUtils.lerp(mate.position.z,fz,.035);mate.position.y=height(mate.position.x,mate.position.z);mate.rotation.y=player.rotation.y;});
  let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveX;let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveZ;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l}const speed=activeVehicle?15:(crouching?3.2:(sprinting?10:7));const dx=(x*Math.cos(camYaw)+z*Math.sin(camYaw))*speed*dt,dz=(z*Math.cos(camYaw)-x*Math.sin(camYaw))*speed*dt;if(activeVehicle){activeVehicle.group.position.x=THREE.MathUtils.clamp(activeVehicle.group.position.x+dx,-124,124);activeVehicle.group.position.z=THREE.MathUtils.clamp(activeVehicle.group.position.z+dz,-124,124);activeVehicle.group.position.y=height(activeVehicle.group.position.x,activeVehicle.group.position.z);activeVehicle.group.rotation.y=Math.atan2(dx,dz);activeVehicle.wheels.forEach(w=>w.rotation.x+=l*dt*8);player.position.copy(activeVehicle.group.position);player.rotation.y=activeVehicle.group.rotation.y;}else{player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-124,124);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-124,124);player.position.y=height(player.position.x,player.position.z);}if(l>.08){if(now-stepSoundAt>340){sfx('step');stepSoundAt=now}player.rotation.y=Math.atan2(dx,dz);const swing=Math.sin(now*.012)*.62;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing;legR.rotation.x=swing;}else{armL.rotation.x*=.82;armR.rotation.x*=.82;legL.rotation.x*=.82;legR.rotation.x*=.82;}if(activeEmote&&now<emoteUntil){const pulse=Math.sin(now*.012);if(activeEmote==='wave'){armR.rotation.x=-2.3+Math.sin(now*.02)*.35;armR.rotation.z=-.6}else if(activeEmote==='dance'){armL.rotation.z=pulse*.9;armR.rotation.z=-pulse*.9;torso.rotation.z=pulse*.12}else if(activeEmote==='cheer'){armL.rotation.x=-2.7;armR.rotation.x=-2.7}else if(activeEmote==='clap'){armL.rotation.x=-1.2;armR.rotation.x=-1.2}}else if(activeEmote){activeEmote='';armR.rotation.z=armL.rotation.z=torso.rotation.z=0;document.querySelector('#hint').textContent='WASD / ARROW KEYS · DRAG LEFT STICK TO MOVE'}if(yVel!==0||player.position.y>height(player.position.x,player.position.z)){yVel-=18*dt;player.position.y+=yVel*dt;if(player.position.y<height(player.position.x,player.position.z)){player.position.y=height(player.position.x,player.position.z);yVel=0}}}
 for(let i=energyShots.length-1;i>=0;i--){const shot=energyShots[i];shot.mesh.position.addScaledVector(shot.dir,38*dt);shot.life-=dt;if(shot.life<=0){scene.remove(shot.mesh);energyShots.splice(i,1)}}
- const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);drawMiniMap(now);updateCompass();renderer.render(scene,camera)}
+ const target=new THREE.Vector3(player.position.x,player.position.y+1.6,player.position.z);const offset=new THREE.Vector3(Math.sin(camYaw)*8,4.1+camPitch*3,Math.cos(camYaw)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);winterUpdate(now,dt);drawMiniMap(now);updateCompass();renderer.render(scene,camera)}
 
 /* Original synthesized audio: UI, movement, jump, doors, loot, vehicle and energy effects. */
 let audioCtx=null,masterGain=null,effectsGain=null,masterLevel=.8,effectsLevel=.85,stepSoundAt=0;
@@ -400,5 +418,150 @@ document.querySelectorAll('#actions .action').forEach(btn=>{
 try{const saved=JSON.parse(localStorage.getItem('satyaArenaControls')||'[]');saved.forEach(v=>{const b=document.getElementById(v.id);if(b){b.style.position='fixed';b.style.left=v.left;b.style.top=v.top;b.style.right='auto';b.style.bottom='auto'}})}catch(e){}
 document.querySelector('#buttonSize').addEventListener('input',e=>{const n=Number(e.target.value);document.querySelectorAll('#actions .action').forEach(b=>{b.style.width=n+'px';b.style.height=n+'px';b.style.fontSize=Math.max(9,n*.19)+'px'});document.querySelector('#buttonValue').textContent=n+'px'});
 document.querySelector('#resetLayout').addEventListener('click',()=>{try{localStorage.removeItem('satyaArenaControls')}catch(e){}document.querySelectorAll('#actions .action').forEach(b=>{b.style.position='';b.style.left='';b.style.top='';b.style.right='';b.style.bottom='';b.style.width='';b.style.height='';b.style.fontSize=''})});
+
+
+/* ================= WINTERLANDS EVENT — SATYA BATTLE ARENA ================= */
+/* 1. Snow theme */
+scene.background.setHex(0xbfd9ea); scene.fog.color.setHex(0xbfd9ea);
+grass.color.setHex(0xe9f3fa); sand.color.setHex(0xd3e4ef); leaf.color.setHex(0xdcecf7); trunk.color.setHex(0x5b4a3c);
+wall.color.setHex(0xcbdae7); roof.color.setHex(0x5d7b99); road.color.setHex(0x9fb5c7); water.color.setHex(0x9fd0e6);
+sun.color.setHex(0xeaf6ff);
+
+/* 2. Falling snow */
+const snowCount=1000, snowGeo=new THREE.BufferGeometry(), snowArr=new Float32Array(snowCount*3);
+for(let i=0;i<snowCount;i++){snowArr[i*3]=(Math.random()-.5)*260; snowArr[i*3+1]=Math.random()*70+2; snowArr[i*3+2]=(Math.random()-.5)*260}
+snowGeo.setAttribute('position',new THREE.BufferAttribute(snowArr,3));
+const snowPoints=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.6,transparent:true,opacity:.85,depthWrite:false}));
+scene.add(snowPoints);
+
+/* 3. Frost Castle landmark */
+(function(){
+ const ice=new THREE.MeshStandardMaterial({color:0xb8e4fb,roughness:.18,metalness:.18});
+ const glow=new THREE.MeshStandardMaterial({color:0x86d4ff,emissive:0x2f86c9,emissiveIntensity:.8,roughness:.2});
+ const cx=0,cz=50,cy=height(cx,cz),g=new THREE.Group(); g.position.set(cx,cy,cz);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(15,17,1.4,12),ice); base.position.y=.7; g.add(base);
+ const keep=new THREE.Mesh(new THREE.CylinderGeometry(4.6,6,14,10),ice); keep.position.y=8; g.add(keep);
+ const spire=new THREE.Mesh(new THREE.ConeGeometry(6.4,13,10),glow); spire.position.y=21.5; g.add(spire);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+.45,tx=Math.cos(a)*10.5,tz=Math.sin(a)*10.5;
+  const tw=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.9,10,8),ice); tw.position.set(tx,5.5,tz); g.add(tw);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(3,5.5,8),glow); cap.position.set(tx,13.2,tz); g.add(cap);}
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2,w=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.6,1),ice); w.position.set(Math.cos(a)*13.5,2.2,Math.sin(a)*13.5); w.rotation.y=-a+Math.PI/2; g.add(w);}
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true}); scene.add(g);
+})();
+
+/* 4. Frost Fortress ability */
+let fortressGroup=null,fortressReadyAt=0;
+function placeFrostFortress(){
+ if(!started)return;
+ const now=performance.now();
+ if(now<fortressReadyAt){toast('FROST FORTRESS RECHARGING');return}
+ const g=new THREE.Group(),ice=new THREE.MeshStandardMaterial({color:0xaee3fb,transparent:true,opacity:.72,roughness:.12,metalness:.15});
+ for(let i=0;i<5;i++){const a=player.rotation.y+(i-2)*.42,w=new THREE.Mesh(new THREE.BoxGeometry(2,2.8,.4),ice);
+  w.position.set(player.position.x+Math.sin(a)*3,player.position.y+1.4,player.position.z+Math.cos(a)*3); w.rotation.y=a; w.castShadow=true; g.add(w);}
+ scene.add(g); fortressGroup=g; fortressReadyAt=now+16000; toast('FROST FORTRESS PLACED');
+ setTimeout(()=>{if(fortressGroup===g){scene.remove(g);fortressGroup=null}},13000);
+}
+document.querySelector('#fortress').addEventListener('click',placeFrostFortress);
+
+/* 5. Snowy Owl escape */
+const owlGroup=new THREE.Group();
+{
+ const wm=new THREE.MeshStandardMaterial({color:0xf2f9ff,roughness:.6});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.75,12,10),wm); body.scale.set(1,.9,1.4); owlGroup.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),wm); head.position.set(0,.45,.85); owlGroup.add(head);
+ const beak=new THREE.Mesh(new THREE.ConeGeometry(.16,.42,6),new THREE.MeshStandardMaterial({color:0xf0a63c})); beak.rotation.x=Math.PI/2; beak.position.set(0,.4,1.3); owlGroup.add(beak);
+ for(const s of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.8,.14,1.1),new THREE.MeshStandardMaterial({color:0xd6e9f5,roughness:.6})); wing.position.set(s*1.8,.15,0); wing.rotation.z=s*.22; owlGroup.add(wing);}
+}
+owlGroup.position.set(24,15,24); scene.add(owlGroup);
+let owlFlightUntil=0,owlFlightStart=0;
+function grabSnowyOwl(){
+ if(!started||performance.now()<owlFlightUntil)return;
+ const d=Math.hypot(player.position.x-owlGroup.position.x,player.position.z-owlGroup.position.z);
+ if(d>12){toast('MOVE CLOSER TO THE SNOWY OWL');return}
+ owlFlightStart=performance.now(); owlFlightUntil=owlFlightStart+4500; toast('GRAB THE SNOWY OWL AND ESCAPE!');
+}
+document.querySelector('#owlBtn').addEventListener('click',grabSnowyOwl);
+
+/* 6. Collapsing ice ground */
+const iceTiles=[];
+for(let i=0;i<18;i++){const a=i*2.399,d=20+(i%7)*13,x=Math.cos(a)*d,z=Math.sin(a)*d;
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(3,3,.22,8),new THREE.MeshStandardMaterial({color:0xbfe3f6,transparent:true,opacity:.7,roughness:.15}));
+ m.position.set(x,height(x,z)+.14,z); scene.add(m); iceTiles.push({mesh:m,x,z,state:0,at:0});
+}
+let nextCollapse=0;
+function updateCollapse(now){
+ for(const t of iceTiles){
+  if(t.state===1&&now>t.at){t.state=2;t.at=now+700;t.mesh.material.color.setHex(0xffd27a);toast('THE GROUND IS COLLAPSING!');if(Math.hypot(player.position.x-t.x,player.position.z-t.z)<3)yVel=6;}
+  else if(t.state===2&&now>t.at){t.state=3;t.at=now+9000;t.mesh.visible=false;}
+  else if(t.state===3&&now>t.at){t.state=0;t.mesh.visible=true;t.mesh.material.color.setHex(0xbfe3f6);}
+ }
+ if(started&&now>nextCollapse){nextCollapse=now+7000;const free=iceTiles.filter(t=>t.state===0);
+  if(free.length){const t=free[Math.floor(Math.random()*free.length)];t.state=1;t.at=now+1800;t.mesh.material.color.setHex(0xff8a5c);}}
+}
+
+/* 7. Yeti winter ride */
+const yetiGroup=new THREE.Group();
+{
+ const fur=new THREE.MeshStandardMaterial({color:0xeef6fc,roughness:.85}),fur2=new THREE.MeshStandardMaterial({color:0xd7e8f4,roughness:.85});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1.55,14,12),fur); body.position.y=2.1; body.scale.set(1,1.1,.9); yetiGroup.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.9,14,12),fur); head.position.set(0,3.5,.35); yetiGroup.add(head);
+ const face=new THREE.Mesh(new THREE.SphereGeometry(.55,12,10),fur2); face.position.set(0,3.4,.8); yetiGroup.add(face);
+ for(const s of [-1,1]){
+  const horn=new THREE.Mesh(new THREE.ConeGeometry(.16,.7,6),new THREE.MeshStandardMaterial({color:0xbfe0f3})); horn.position.set(s*.45,4.2,.3); horn.rotation.z=s*.3; yetiGroup.add(horn);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1.1,4,8),fur); arm.position.set(s*1.55,2.2,0); arm.rotation.z=s*.3; yetiGroup.add(arm);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.46,.7,4,8),fur2); leg.position.set(s*.62,.55,0); yetiGroup.add(leg);}
+ yetiGroup.traverse(o=>{if(o.isMesh)o.castShadow=true});
+}
+yetiGroup.position.set(9,height(9,8),8); scene.add(yetiGroup);
+vehicles.push({group:yetiGroup,x:9,z:8,wheels:[],driven:false});
+
+/* 8. 50 competitors / 18 minute match timer */
+let matchLeft=18*60, matchEnded=false;
+const matchTimerEl=document.querySelector('#matchTimer');
+function updateMatchTimer(dt){
+ if(!started||matchEnded)return;
+ matchLeft=Math.max(0,matchLeft-dt);
+ const m=Math.floor(matchLeft/60),s=Math.floor(matchLeft%60);
+ matchTimerEl.textContent=m+':'+String(s).padStart(2,'0');
+ if(matchLeft<=0){matchEnded=true;toast('VICTORY IN 18 MINUTES!');}
+}
+
+/* 9. Winterlands promo slides */
+const WL_SLIDES=[
+ {icon:'\uD83E\uDDCA',title:'PLACE A FROST FORTRESS. OWN THE FIGHT!',sub:'SHOOT FROM BEHIND YOUR FROST FORTRESS AND FREEZE ENEMIES SOLID!'},
+ {icon:'\uD83C\uDF86',title:'A FESTIVE WONDERLAND AWAITS!',sub:'GATHER YOUR SQUAD AND JOIN THE FUN!'},
+ {icon:'\u26C4',title:"YETI'S WINTER RIDE TAKES OFF!",sub:'BRING FESTIVE CHEER TO EVERY DROP!'},
+ {icon:'\uD83C\uDFF0',title:"WELCOME TO SATYA'S FROST CASTLE!",sub:'JUMP IN AND EXPLORE THE FROZEN MAP!'},
+ {icon:'\uD83E\uDD89',title:'GRAB THE SNOWY OWL AND ESCAPE!',sub:'HANG ON TIGHT AND FLY TO SAFETY!'},
+ {icon:'\u2744\uFE0F',title:'THE GROUND IS COLLAPSING!',sub:'FIGHT WHILE THE ICE SHATTERS BENEATH YOU!'},
+ {icon:'\uD83C\uDFC6',title:'50 COMPETITORS, 1 SURVIVOR',sub:'VICTORY IN 18 MINUTES!'},
+ {icon:'\uD83C\uDFAE',title:'SATYA BATTLE ARENA',sub:'TACTICAL BATTLE ROYALE \u00B7 4v4 SQUAD SKIRMISHES \u00B7 SMOOTH ON LOW-END DEVICES \u00B7 PLAY FREE'}
+];
+const wlEl=document.querySelector('#winterlands'),wlSlideEl=document.querySelector('#wlSlide'),wlDotsEl=document.querySelector('#wlDots');
+let wlIdx=0,wlTimer=null;
+function renderWlSlide(){
+ const s=WL_SLIDES[wlIdx];
+ wlSlideEl.innerHTML='<div class="wlBrand">SATYA BATTLE ARENA<small>SATYA GAMES</small></div><div class="wlBadge">\u2744 WINTERLANDS<br>WINTER EVENT</div><div class="wlIcon">'+s.icon+'</div><div class="wlTitle">'+s.title+'</div><div class="wlSub">'+s.sub+'</div>';
+ wlDotsEl.innerHTML=WL_SLIDES.map((_,i)=>'<i class="'+(i===wlIdx?'on':'')+'"></i>').join('');
+}
+function showWl(i){wlIdx=(i+WL_SLIDES.length)%WL_SLIDES.length;renderWlSlide()}
+function openWl(){wlEl.classList.add('on');showWl(wlIdx);clearInterval(wlTimer);wlTimer=setInterval(()=>showWl(wlIdx+1),3800)}
+function closeWl(){wlEl.classList.remove('on');clearInterval(wlTimer)}
+document.querySelector('#wlNext').addEventListener('click',()=>showWl(wlIdx+1));
+document.querySelector('#wlPrev').addEventListener('click',()=>showWl(wlIdx-1));
+document.querySelector('#wlClose').addEventListener('click',closeWl);
+document.querySelector('#wlOpen').addEventListener('click',openWl);
+setTimeout(openWl,4400);
+
+/* 10. Per-frame winter update */
+function winterUpdate(now,dt){
+ const a=snowGeo.attributes.position.array;
+ for(let i=0;i<snowCount;i++){a[i*3+1]-=(5+(i%5))*dt;if(a[i*3+1]<0)a[i*3+1]=70;}
+ snowGeo.attributes.position.needsUpdate=true;
+ owlGroup.position.x=24+Math.cos(now*.00035)*20; owlGroup.position.z=24+Math.sin(now*.00035)*20; owlGroup.position.y=15+Math.sin(now*.0011)*2; owlGroup.rotation.y=-now*.00035;
+ if(owlFlightUntil>now){const p=(now-owlFlightStart)/1000;player.position.y=height(player.position.x,player.position.z)+Math.min(18,p*11);yVel=0;}
+ updateCollapse(now);
+ updateMatchTimer(dt);
+}
 
 </script></body></html>
