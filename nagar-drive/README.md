@@ -6,6 +6,38 @@ An original open-world driving game by SATYA GAMES. One self-contained HTML file
 ## Play in a browser
 Open `index.html` in Chrome / Edge / Firefox. No server or internet is needed.
 
+
+## Gmail login (Google Sign-In) — setup
+The game now opens with a **"Sign in with Google"** gate. A player must sign in
+with a Gmail account once; after that the account stays saved on that device
+(browser `localStorage`) and the login screen is skipped next time. There is a
+**Logout** button on the start screen.
+
+One-time setup (free, 3 minutes):
+1. Go to https://console.cloud.google.com and create a project.
+2. **APIs & Services -> OAuth consent screen**: choose *External*, fill app name
+   (SATYA GAMES / Nagar Drive), save. Add your own Gmail under *Test users* if
+   the app is in testing mode.
+3. **APIs & Services -> Credentials -> Create credentials -> OAuth client ID**:
+   application type **Web application**.
+4. Under **Authorized JavaScript origins** add:
+   `https://satyasingh509171-ops.github.io`
+   (and `http://localhost:8000` if you test locally with a simple server).
+5. Copy the Client ID and paste it in `index.html` (and `www/index.html`) in the
+   line `var GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';`
+6. Commit and push. The login screen then shows the real Google button.
+
+Until the Client ID is set, the login screen shows a note and a
+"Bina login ke khelo (sirf testing)" button, so the game is not locked out.
+
+Notes:
+- Google Sign-In needs internet on the first login and an http/https origin
+  (GitHub Pages is fine; opening the file directly with file:// will not work).
+- The email is stored only in the browser's own storage. Nothing is sent
+  anywhere — there is no server in this project.
+- This is a client-side gate: it stops normal visitors, but it is not real
+  security (someone who edits the page or clears site data can bypass it).
+
 ## Controls
 - Accelerate: W / Arrow Up
 - Brake / reverse: S / Arrow Down
