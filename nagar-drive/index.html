@@ -101,7 +101,7 @@
   #btnHand  { right: 24px; bottom: 258px; width: 62px; height: 62px; font-size: 11px; }
   #btnCam   { right: 76px; top: 128px; width: 50px; height: 50px; font-size: 10px; }
   #btnReset { right: 18px; top: 128px; width: 50px; height: 50px; font-size: 10px; }
-  #btnPause { left: 16px; top: 118px; width: 44px; height: 44px; font-size: 14px; }
+  #btnPause { left: 144px; bottom: 14px; width: 44px; height: 44px; font-size: 14px; }
 
   @media (max-width: 560px) {
     #stats { padding: 8px 10px; min-width: 118px; }
@@ -697,59 +697,177 @@
   scene.add(carGroup);
 
   var bodyPaint, glassMat, headMat, tailMat, wheelPivots = [], wheelSpin = [];
+
+  // superellipse loft: sections = [{z, hw, yb, yt}] sorted by z, gives a smooth car body shell
+  function loftMesh(sections, material, seg) {
+    var N = seg || 24;
+    var verts = [], idx = [];
+    for (var i = 0; i < sections.length; i++) {
+      var s = sections[i];
+      var hh = (s.yt - s.yb) / 2, cy = (s.yb + s.yt) / 2;
+      var p = s.p || 4.2;
+      for (var j = 0; j < N; j++) {
+        var a = (j / N) * Math.PI * 2;
+        var c = Math.cos(a), sn = Math.sin(a);
+        var x = s.hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / p);
+        var y = cy + hh * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / p);
+        verts.push(x, y, s.z);
+      }
+    }
+    for (var i2 = 0; i2 < sections.length - 1; i2++) {
+      for (var j2 = 0; j2 < N; j2++) {
+        var jn = (j2 + 1) % N;
+        var a1 = i2 * N + j2, b1 = i2 * N + jn, c1 = (i2 + 1) * N + jn, d1 = (i2 + 1) * N + j2;
+        idx.push(a1, b1, c1, a1, c1, d1);
+      }
+    }
+    // flat end caps
+    function cap(ring, front) {
+      var cx = 0, cyy = 0, z0 = sections[ring].z;
+      for (var k = 0; k < N; k++) { cx += verts[(ring * N + k) * 3]; cyy += verts[(ring * N + k) * 3 + 1]; }
+      cx /= N; cyy /= N;
+      var ci = verts.length / 3;
+      verts.push(cx, cyy, z0);
+      for (var k2 = 0; k2 < N; k2++) {
+        var k3 = (k2 + 1) % N;
+        var v2 = ring * N + k2, v3 = ring * N + k3;
+        if (front) idx.push(ci, v2, v3); else idx.push(ci, v3, v2);
+      }
+    }
+    cap(0, false);
+    cap(sections.length - 1, true);
+    var geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return new T.Mesh(geo, material);
+  }
+
   (function buildPlayerCar() {
-    bodyPaint = new T.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.32, metalness: 0.55 });
-    glassMat = new T.MeshStandardMaterial({ color: 0x0d141c, roughness: 0.08, metalness: 0.9 });
-    var darkMat = new T.MeshStandardMaterial({ color: 0x14161a, roughness: 0.85, metalness: 0.2 });
-    headMat = new T.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xfff0c0, emissiveIntensity: 0.6, roughness: 0.3 });
+    // metallic green sport sedan (like the reference car in the clip)
+    bodyPaint = new T.MeshPhysicalMaterial({ color: 0x1a6647, roughness: 0.26, metalness: 0.72, clearcoat: 0.9, clearcoatRoughness: 0.1 });
+    glassMat = new T.MeshStandardMaterial({ color: 0x080c11, roughness: 0.05, metalness: 0.9 });
+    var trimMat = new T.MeshStandardMaterial({ color: 0x0c0e11, roughness: 0.5, metalness: 0.35 });
+    var glossMat = new T.MeshStandardMaterial({ color: 0x06080a, roughness: 0.15, metalness: 0.55 });
+    var rimMat = new T.MeshStandardMaterial({ color: 0x70767e, roughness: 0.28, metalness: 0.85 });
+    var tireMat = new T.MeshStandardMaterial({ color: 0x0a0a0b, roughness: 0.95 });
+    var calMat = new T.MeshStandardMaterial({ color: 0xc4211c, roughness: 0.4, metalness: 0.3 });
+    var chromeMat = new T.MeshStandardMaterial({ color: 0x8d939a, roughness: 0.25, metalness: 0.9 });
+    headMat = new T.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xfff0c0, emissiveIntensity: 0.6, roughness: 0.25 });
     tailMat = new T.MeshStandardMaterial({ color: 0x5a0f0c, emissive: 0xff1a10, emissiveIntensity: 0.35, roughness: 0.3 });
 
-    function add(geo, mat, x, y, z, shadow) {
-      var m = new T.Mesh(geo, mat);
+    function add(mesh, parent) { mesh.castShadow = true; (parent || chassis).add(mesh); return mesh; }
+    function box(w, h, d, mat, x, y, z, ry) {
+      var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
       m.position.set(x, y, z);
-      m.castShadow = shadow !== false;
-      m.receiveShadow = false;
-      chassis.add(m);
-      return m;
+      if (ry) m.rotation.y = ry;
+      return add(m);
     }
-    // body
-    add(new T.BoxGeometry(1.84, 0.58, 4.42), bodyPaint, 0, 0.66, 0);
-    // lower skirt
-    add(new T.BoxGeometry(1.84, 0.22, 4.3), darkMat, 0, 0.32, 0);
-    // hood slope (thin slab)
-    add(new T.BoxGeometry(1.8, 0.1, 1.5), bodyPaint, 0, 0.98, 1.35);
-    // cabin glass
-    add(new T.BoxGeometry(1.7, 0.54, 2.15), glassMat, 0, 1.16, -0.2);
-    // roof
-    add(new T.BoxGeometry(1.64, 0.08, 1.9), bodyPaint, 0, 1.45, -0.22);
-    // pillars (thin body strips at cabin corners)
-    add(new T.BoxGeometry(1.72, 0.56, 0.1), bodyPaint, 0, 1.16, 0.9);
-    add(new T.BoxGeometry(1.72, 0.56, 0.1), bodyPaint, 0, 1.16, -1.3);
-    // mirrors
-    add(new T.BoxGeometry(0.16, 0.1, 0.26), bodyPaint, -1.0, 1.08, 0.72);
-    add(new T.BoxGeometry(0.16, 0.1, 0.26), bodyPaint, 1.0, 1.08, 0.72);
-    // lights
-    add(new T.BoxGeometry(0.46, 0.16, 0.1), headMat, -0.62, 0.76, 2.2);
-    add(new T.BoxGeometry(0.46, 0.16, 0.1), headMat, 0.62, 0.76, 2.2);
-    add(new T.BoxGeometry(0.5, 0.14, 0.1), tailMat, -0.6, 0.78, -2.2);
-    add(new T.BoxGeometry(0.5, 0.14, 0.1), tailMat, 0.6, 0.78, -2.2);
-    // bumpers
-    add(new T.BoxGeometry(1.86, 0.24, 0.2), darkMat, 0, 0.42, 2.16);
-    add(new T.BoxGeometry(1.86, 0.24, 0.2), darkMat, 0, 0.42, -2.16);
 
-    // wheels
-    var tireGeo = new T.CylinderGeometry(0.37, 0.37, 0.28, 18); tireGeo.rotateZ(Math.PI / 2);
-    var rimGeo = new T.CylinderGeometry(0.21, 0.21, 0.3, 10); rimGeo.rotateZ(Math.PI / 2);
-    var tireMat = new T.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.95 });
-    var rimMat = new T.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.35, metalness: 0.8 });
-    var positions = [[-0.93, 1.38], [0.93, 1.38], [-0.93, -1.38], [0.93, -1.38]];
+    // ---- body shell ----
+    add(loftMesh([
+      { z: -2.46, hw: 0.80, yb: 0.34, yt: 0.82 },
+      { z: -2.34, hw: 0.90, yb: 0.28, yt: 0.92 },
+      { z: -2.05, hw: 0.94, yb: 0.26, yt: 0.99 },
+      { z: -1.55, hw: 0.95, yb: 0.22, yt: 1.00 },
+      { z: -0.90, hw: 0.95, yb: 0.22, yt: 1.00 },
+      { z: -0.20, hw: 0.95, yb: 0.22, yt: 1.00 },
+      { z: 0.45, hw: 0.95, yb: 0.22, yt: 0.99 },
+      { z: 0.95, hw: 0.94, yb: 0.22, yt: 0.95 },
+      { z: 1.45, hw: 0.93, yb: 0.22, yt: 0.89 },
+      { z: 1.95, hw: 0.90, yb: 0.28, yt: 0.83 },
+      { z: 2.30, hw: 0.85, yb: 0.30, yt: 0.77 },
+      { z: 2.47, hw: 0.72, yb: 0.36, yt: 0.70 }
+    ], bodyPaint, 26));
+
+    // ---- greenhouse (glass) ----
+    add(loftMesh([
+      { z: -1.85, hw: 0.62, yb: 0.97, yt: 1.00 },
+      { z: -1.62, hw: 0.74, yb: 0.97, yt: 1.14 },
+      { z: -1.30, hw: 0.79, yb: 0.97, yt: 1.31 },
+      { z: -0.95, hw: 0.80, yb: 0.97, yt: 1.42 },
+      { z: -0.45, hw: 0.80, yb: 0.97, yt: 1.455 },
+      { z: 0.10, hw: 0.79, yb: 0.97, yt: 1.445 },
+      { z: 0.50, hw: 0.76, yb: 0.97, yt: 1.33 },
+      { z: 0.82, hw: 0.71, yb: 0.97, yt: 1.12 },
+      { z: 1.02, hw: 0.66, yb: 0.97, yt: 0.99 }
+    ], glassMat, 26));
+
+    // ---- gloss black roof cap ----
+    add(loftMesh([
+      { z: -1.33, hw: 0.795, yb: 1.30, yt: 1.325 },
+      { z: -0.95, hw: 0.806, yb: 1.30, yt: 1.432 },
+      { z: -0.45, hw: 0.806, yb: 1.30, yt: 1.467 },
+      { z: 0.10, hw: 0.796, yb: 1.30, yt: 1.457 },
+      { z: 0.50, hw: 0.766, yb: 1.30, yt: 1.342 }
+    ], glossMat, 26));
+
+    // ---- front: kidney grille with slats ----
+    function grilleTex() {
+      var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      var g = c.getContext('2d');
+      g.fillStyle = '#050607'; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = '#3a3f45';
+      for (var i = 0; i < 64; i += 10) g.fillRect(i + 2, 4, 4, 56);
+      var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+    }
+    var gTex = grilleTex();
+    for (var side = -1; side <= 1; side += 2) {
+      box(0.40, 0.30, 0.09, glossMat, side * 0.235, 0.60, 2.42);
+      var gp = new T.Mesh(new T.PlaneGeometry(0.34, 0.24), new T.MeshStandardMaterial({ map: gTex, roughness: 0.6 }));
+      gp.position.set(side * 0.235, 0.60, 2.472);
+      chassis.add(gp);
+    }
+    // lower intake + splitter
+    box(1.30, 0.22, 0.10, trimMat, 0, 0.36, 2.40);
+    box(1.72, 0.06, 0.30, glossMat, 0, 0.24, 2.33);
+    // headlights (slim, angled)
+    box(0.38, 0.10, 0.08, headMat, -0.575, 0.72, 2.39, 0.10);
+    box(0.38, 0.10, 0.08, headMat, 0.575, 0.72, 2.39, -0.10);
+
+    // ---- rear: slim tail lights, diffuser, quad exhaust, lip spoiler ----
+    box(0.54, 0.08, 0.08, tailMat, -0.60, 0.80, -2.42);
+    box(0.54, 0.08, 0.08, tailMat, 0.60, 0.80, -2.42);
+    box(1.42, 0.22, 0.12, trimMat, 0, 0.36, -2.42);
+    box(1.50, 0.04, 0.16, glossMat, 0, 0.955, -2.26);
+    var exGeo = new T.CylinderGeometry(0.055, 0.055, 0.16, 12); exGeo.rotateX(Math.PI / 2);
+    for (var e = 0; e < 4; e++) {
+      var ex = new T.Mesh(exGeo, chromeMat);
+      ex.position.set((e < 2 ? -1 : 1) * (0.44 + (e % 2) * 0.16), 0.35, -2.47);
+      chassis.add(ex);
+    }
+
+    // ---- side skirts + mirrors ----
+    box(0.10, 0.12, 2.40, trimMat, -0.92, 0.27, 0.02);
+    box(0.10, 0.12, 2.40, trimMat, 0.92, 0.27, 0.02);
+    box(0.16, 0.08, 0.20, glossMat, -1.00, 1.03, 0.70);
+    box(0.16, 0.08, 0.20, glossMat, 1.00, 1.03, 0.70);
+    box(0.08, 0.05, 0.10, glossMat, -0.90, 1.00, 0.70);
+    box(0.08, 0.05, 0.10, glossMat, 0.90, 1.00, 0.70);
+
+    // ---- wheels: dark 5 double-spoke rims, red calipers ----
+    var tireGeo = new T.CylinderGeometry(0.385, 0.385, 0.28, 24); tireGeo.rotateZ(Math.PI / 2);
+    var rimGeo = new T.CylinderGeometry(0.275, 0.275, 0.285, 20); rimGeo.rotateZ(Math.PI / 2);
+    var spokeGeo = new T.BoxGeometry(0.028, 0.52, 0.06);
+    var hubGeo = new T.CylinderGeometry(0.07, 0.07, 0.30, 10); hubGeo.rotateZ(Math.PI / 2);
+    var wheelPos = [[-0.87, 1.55], [0.87, 1.55], [-0.87, -1.50], [0.87, -1.50]];
     for (var i = 0; i < 4; i++) {
       var pivot = new T.Group();
-      pivot.position.set(positions[i][0], 0.37, positions[i][1]);
+      pivot.position.set(wheelPos[i][0], 0.385, wheelPos[i][1]);
       var spin = new T.Group();
       var tire = new T.Mesh(tireGeo, tireMat); tire.castShadow = true;
       var rim = new T.Mesh(rimGeo, rimMat);
       spin.add(tire); spin.add(rim);
+      for (var s = 0; s < 5; s++) {
+        var ang = s * Math.PI * 2 / 5;
+        var sp1 = new T.Mesh(spokeGeo, rimMat); sp1.rotation.x = ang; sp1.position.x = 0.145;
+        var sp2 = new T.Mesh(spokeGeo, rimMat); sp2.rotation.x = ang + 0.30; sp2.position.x = 0.145;
+        spin.add(sp1); spin.add(sp2);
+      }
+      spin.add(new T.Mesh(hubGeo, rimMat));
+      var cal = new T.Mesh(new T.BoxGeometry(0.07, 0.17, 0.11), calMat);
+      cal.position.set(0, 0.15, -0.04); cal.rotation.x = 0.5;
+      pivot.add(cal);
       pivot.add(spin);
       carGroup.add(pivot);
       wheelPivots.push(pivot); wheelSpin.push(spin);
@@ -761,7 +879,7 @@
   (function () {
     for (var i = 0; i < 2; i++) {
       var s = new T.SpotLight(0xfff3d0, 0, 60, 0.5, 0.45, 1.2);
-      s.position.set(i === 0 ? -0.62 : 0.62, 0.78, 2.2);
+      s.position.set(i === 0 ? -0.62 : 0.62, 0.74, 2.36);
       var tgt = new T.Object3D();
       tgt.position.set(i === 0 ? -1.6 : 1.6, 0.1, 26);
       chassis.add(tgt);
@@ -773,7 +891,7 @@
 
   // ---------------------------------------------------------------- car physics
   var CAR = {
-    wheelbase: 2.72,
+    wheelbase: 3.05,
     maxSpeed: 57,
     maxReverse: 13,
     accel: 9.0,
@@ -887,7 +1005,7 @@
   function resolveCarCollisions(dt, road) {
     var fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
     var R = 1.12;
-    var offs = [1.15, -1.15];
+    var offs = [1.35, -1.35];
     for (var o = 0; o < 2; o++) {
       var px = car.x + fx * offs[o], pz = car.z + fz * offs[o];
       for (var i = 0; i < colliders.length; i++) {
@@ -1635,7 +1753,7 @@
     chassis.position.y = car.bounce;
 
     // wheels
-    var spin = car.vLong / 0.37;
+    var spin = car.vLong / 0.385;
     for (var i2 = 0; i2 < 4; i2++) {
       wheelSpin[i2].rotation.x += spin * dt;
       if (i2 < 2) wheelPivots[i2].rotation.y = car.steer;
@@ -1672,6 +1790,7 @@
       updateMission(dt);
       updateVisuals(dt);
       updateCamera(dt);
+      if (window.__freeCam) { var fc = window.__freeCam; camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); }
       // day/night lerp
       if (Math.abs(timeOfDay - timeTarget) > 0.002) applyTimeOfDay(damp(timeOfDay, timeTarget, 2.5, dt));
       updateAudio();
