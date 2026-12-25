@@ -124,6 +124,7 @@
 
   /* ---------------- SATYA GAMES intro animation ---------------- */
   #introScreen { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #12203a 0%, #06090f 62%, #000 100%); transition: opacity 0.65s ease, transform 0.65s ease; }
+  #introScreen.hidden { display: none; }
   #introScreen.out { opacity: 0; transform: scale(1.08); pointer-events: none; }
   #introScreen.gone { display: none; }
   .intro-ring { position: absolute; width: 62vmin; height: 62vmin; border-radius: 50%; background: conic-gradient(from 0deg, #ff2d55, #ff8a00, #ffd60a, #39d98a, #00c2ff, #7c4dff, #ff2d55); filter: blur(46px); opacity: 0.42; animation: introSpin 6s linear infinite; }
@@ -186,6 +187,38 @@
   #prompt.show { opacity: 1; }
   #btnSeat { left: 16px; bottom: 244px; width: 62px; height: 62px; font-size: 11px; }
   #btnAct  { right: 24px; bottom: 336px; width: 62px; height: 62px; font-size: 11px; }
+
+  /* ---------------- v3 lobby (reference style) + clickable prompt ---------------- */
+  .overlay.lobby { align-items: stretch; justify-content: flex-start; padding: 0; background: linear-gradient(to bottom, rgba(4,8,14,0.5) 0%, rgba(4,8,14,0) 20%, rgba(4,8,14,0) 60%, rgba(4,8,14,0.88) 100%); pointer-events: none; }
+  .overlay.lobby > * { pointer-events: auto; }
+  .lobbyTop { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; flex-wrap: wrap; }
+  .lobbyProfile { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 16px; background: rgba(10,14,20,0.75); border: 1px solid var(--panel-b); }
+  .lobbyProfile img { width: 46px; height: 46px; border-radius: 50%; box-shadow: 0 0 14px rgba(255,59,48,0.5); flex: none; }
+  .pname { font-size: 14px; font-weight: 900; letter-spacing: 0.08em; }
+  .plevel { font-size: 11px; color: rgba(255,255,255,0.68); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .xp { display: inline-block; width: 70px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.16); overflow: hidden; }
+  .xp i { display: block; width: 62%; height: 100%; background: var(--accent); }
+  .lobbyMoney { display: flex; gap: 8px; flex-wrap: wrap; }
+  .moneyPill { padding: 9px 14px; border-radius: 14px; background: rgba(10,14,20,0.75); border: 1px solid var(--panel-b); font-size: 13px; font-weight: 800; }
+  .moneyPill b { color: var(--accent); margin-left: 6px; }
+  .moneyPill.gem b { color: #6cd0ff; }
+  .lobbyIcons { display: flex; gap: 8px; margin-left: auto; }
+  .licon { padding: 10px 13px; border-radius: 14px; background: rgba(10,14,20,0.75); border: 1px solid var(--panel-b); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .licon:active, .lmenu:active { transform: translateY(1px); }
+  .lobbyMenu { position: absolute; left: 12px; top: 46%; transform: translateY(-50%); display: flex; flex-direction: column; }
+  .lmenu { display: block; width: 148px; margin: 4px 0; padding: 11px 14px; text-align: left; border-radius: 12px; border: 1px solid var(--panel-b); background: rgba(10,14,20,0.72); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .lmenu.on { background: var(--accent); color: #1a1206; border-color: transparent; }
+  .lobbyBottom { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(560px, 95vw); padding: 12px 16px 14px; border-radius: 20px; background: rgba(16,22,32,0.88); border: 1px solid var(--panel-b); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+  .lobbyBottom .small { margin: 10px 0 0; font-size: 11px; color: rgba(255,255,255,0.45); text-align: center; }
+  .lobbyHint { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgba(10,14,20,0.7); border: 1px solid var(--panel-b); font-size: 12px; color: rgba(255,255,255,0.8); white-space: nowrap; }
+  @media (max-width: 620px) {
+    .lmenu { width: 110px; padding: 9px 10px; font-size: 11px; }
+    .licon { padding: 8px 10px; font-size: 11px; }
+    .lobbyHint { display: none; }
+  }
+  #prompt { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); padding: 12px 22px; border-radius: 999px; background: rgba(10,14,20,0.9); border: 1px solid var(--accent); color: #fff; font-size: 15px; font-weight: 800; font-family: inherit; opacity: 0; transition: opacity 0.15s; white-space: nowrap; pointer-events: none; cursor: pointer; }
+  #prompt.show { opacity: 1; pointer-events: auto; }
+  body.in-lobby #hud { display: none; }
 </style>
 </head>
 <body>
@@ -217,7 +250,7 @@
     <div id="damageBar"><div id="damageFill"></div></div>
   </div>
 
-  <div id="prompt"></div>
+  <button id="prompt" type="button"></button>
 
 <div id="touch">
     <div class="tbtn" id="btnLeft" data-act="left">◀</div>
@@ -257,9 +290,37 @@
 </div>
 
 <div class="overlay lobby" id="startScreen">
-  <div class="card">
-    <h1>NAGAR <span>DRIVE</span></h1>
-    <p class="tag">Lobby &middot; apni car choose karo, phir START DRIVING dabao</p>
+  <div class="lobbyTop">
+    <div class="lobbyProfile">
+      <img id="brandLogo" alt="SATYA GAMES logo">
+      <div>
+        <div class="pname">SATYA GAMES</div>
+        <div class="plevel">Lv. 25 <span class="xp"><i></i></span></div>
+        <div class="signedIn" id="signedIn" style="display:none"></div>
+      </div>
+    </div>
+    <div class="lobbyMoney">
+      <span class="moneyPill">&#8377; 1,250,000 <b>+</b></span>
+      <span class="moneyPill gem">&#9670; 50,000 <b>+</b></span>
+    </div>
+    <div class="lobbyIcons">
+      <button class="licon" data-lobby="shop" type="button">Shop</button>
+      <button class="licon" data-lobby="reward" type="button">Reward</button>
+      <button class="licon" data-lobby="settings" type="button">Settings</button>
+    </div>
+  </div>
+
+  <div class="lobbyHint">Car Store ke saamne ho &middot; car choose karo aur START DRIVING dabao</div>
+
+  <div class="lobbyMenu">
+    <button class="lmenu on" data-lobby="store" type="button">Car Store</button>
+    <button class="lmenu" data-lobby="garage" type="button">Garage</button>
+    <button class="lmenu" data-lobby="upgrade" type="button">Upgrade</button>
+    <button class="lmenu" data-lobby="paint" type="button">Paint</button>
+    <button class="lmenu" data-lobby="mods" type="button">Mods</button>
+  </div>
+
+  <div class="lobbyBottom">
     <div class="carPick">
       <button class="arrow" id="carPrev" type="button" aria-label="Previous car">&#8249;</button>
       <div class="carInfo">
@@ -269,30 +330,8 @@
       <button class="arrow" id="carNext" type="button" aria-label="Next car">&#8250;</button>
     </div>
     <div class="carDots" id="carDots"></div>
-    <div class="brand">
-      <img id="brandLogo" alt="SATYA GAMES logo">
-      <div>
-        <div class="brandName">SATYA <span>GAMES</span></div>
-        <div class="brandLinks">YouTube &middot; <b>VEXNVRDIE_1</b><br>Instagram &middot; <b>gamewithsatya_</b></div>
-        <div class="signedIn" id="signedIn" style="display:none"></div>
-      </div>
-    </div>
-    <div class="keys">
-      <div><span>Accelerate</span><kbd>W / ↑</kbd></div>
-      <div><span>Brake / Reverse</span><kbd>S / ↓</kbd></div>
-      <div><span>Steer</span><kbd>A D / ← →</kbd></div>
-      <div><span>Handbrake (drift)</span><kbd>Space</kbd></div>
-      <div><span>Camera</span><kbd>C</kbd></div>
-      <div><span>Day / Night</span><kbd>N</kbd></div>
-      <div><span>Reset car</span><kbd>R</kbd></div>
-      <div><span>Pause</span><kbd>P / Esc</kbd></div>
-      <div><span>Sound on/off</span><kbd>M</kbd></div>
-      <div><span>Exit / enter car</span><kbd>F</kbd></div>
-      <div><span>Enter building</span><kbd>E</kbd></div>
-      <div><span>Touch</span><kbd>On-screen buttons</kbd></div>
-    </div>
     <button class="btn" id="startBtn">START DRIVING</button>
-    <p class="small">Follow the yellow beam to pick up a parcel, then the green beam to deliver it.</p>
+    <p class="small">W A S D chalana &middot; F car se utarna / baithna &middot; E building me jaana &middot; C camera &middot; N din/raat</p>
   </div>
 </div>
 
@@ -1020,7 +1059,7 @@
   };
 
   var car = {
-    x: ROAD_LINES[3], z: -110, yaw: 0,
+    x: -140, z: 312.5, yaw: Math.PI,
     vx: 0, vz: 0,
     steer: 0,
     vLong: 0, vLat: 0, speed: 0,
@@ -1831,6 +1870,11 @@
   function startGame() {
     started = true;
     $('startScreen').classList.add('hidden');
+    onFoot = false;
+    playerGroup.visible = false;
+    camera.fov = 62; camera.updateProjectionMatrix();
+    document.body.classList.remove('in-lobby');
+    for (var li = 0; li < zoneLabels.length; li++) zoneLabels[li].visible = true;
     initAudio();
     if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume();
     if (audio.master) audio.master.gain.value = audio.muted ? 0 : 0.22;
@@ -2225,6 +2269,7 @@
     g.arcTo(x, y, x + w, y, r);
     g.closePath();
   }
+  var zoneLabels = [];
   function makeZoneLabel(text, color, x, y, z) {
     var fs = 46;
     var cv = document.createElement('canvas');
@@ -2243,11 +2288,12 @@
     g.fillText(text, 74, H / 2 + 2);
     var tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding;
     var spr = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
-    var hgt = 8;
+    var hgt = 6.5;
     spr.scale.set(hgt * W / H, hgt, 1);
     spr.position.set(x, y, z);
     spr.renderOrder = 999;
     scene.add(spr);
+    zoneLabels.push(spr);
   }
   makeZoneLabel('City Center', '#a855f7', 0, 100, 0);
   makeZoneLabel('Beach', '#22d3ee', 340, 14, -60);
@@ -2282,6 +2328,59 @@
     g.strokeRect(X(-309), X(-309), 618 * scale, 618 * scale);
   }
 
+  // ================================================================ LOBBY (reference-style) extras
+  var upgradeLevel = 0, paintIndex = -1;
+  var PAINTS = [0xc0202a, 0x1f6fd0, 0xf2b705, 0xffffff, 0x18a36b, 0x8b3fd0];
+  try { upgradeLevel = parseInt(localStorage.getItem('nagardrive_upgrade'), 10) || 0; } catch (e0) {}
+  try { var pi0 = parseInt(localStorage.getItem('nagardrive_paint'), 10); paintIndex = isNaN(pi0) ? -1 : pi0; } catch (e1) {}
+
+  var LOBBY = { cx: -150, cz: 336, charX: -153.5, charZ: 313.5, camX: -150, camY: 3.0, camZ: 302.5 };
+
+  function lobbyCamera(now) {
+    var t = now * 0.00022;
+    camera.position.set(LOBBY.camX + Math.sin(t) * 2.2, LOBBY.camY + Math.sin(t * 1.4) * 0.12, LOBBY.camZ + Math.cos(t) * 1.2);
+    camera.lookAt(LOBBY.cx, 3.1, LOBBY.cz);
+    playerGroup.visible = true;
+    playerGroup.position.set(LOBBY.charX, 0, LOBBY.charZ);
+    playerGroup.rotation.y = 0.3;
+    if (Math.abs(camera.fov - 58) > 0.1) { camera.fov = 58; camera.updateProjectionMatrix(); }
+    if (document.body.classList.contains('in-lobby') === false) document.body.classList.add('in-lobby');
+    for (var i = 0; i < zoneLabels.length; i++) zoneLabels[i].visible = false;
+  }
+
+  (function wireLobby() {
+    var btns = document.querySelectorAll('[data-lobby]');
+    for (var i = 0; i < btns.length; i++) {
+      (function (b) {
+        b.addEventListener('click', function () {
+          var act = b.getAttribute('data-lobby');
+          if (act === 'store') {
+            applyCarChoice(carChoice + 1);
+            toast('Car Store — ab car: ' + CAR_CHOICES[carChoice].name);
+          } else if (act === 'garage') {
+            var c = CAR_CHOICES[carChoice];
+            toast(c.name + ' · top ' + Math.round(c.top * (1 + 0.04 * upgradeLevel) * 3.6) + ' km/h · grip ' + c.grip.toFixed(1));
+          } else if (act === 'upgrade') {
+            if (upgradeLevel >= 5) { toast('Upgrade max level (5) hai'); return; }
+            upgradeLevel++;
+            try { localStorage.setItem('nagardrive_upgrade', String(upgradeLevel)); } catch (e2) {}
+            applyCarChoice(carChoice);
+            toast('Upgrade Lv ' + upgradeLevel + ' — top speed +' + (upgradeLevel * 4) + '%');
+          } else if (act === 'paint') {
+            paintIndex = paintIndex + 1;
+            if (paintIndex >= PAINTS.length) paintIndex = -1;
+            try { localStorage.setItem('nagardrive_paint', String(paintIndex)); } catch (e3) {}
+            applyCarChoice(carChoice);
+            toast(paintIndex < 0 ? 'Paint: original colour' : 'Paint: colour ' + (paintIndex + 1));
+          } else if (act === 'mods') toast('Mods jald aa rahe hain');
+          else if (act === 'shop') toast('Shop jald aa raha hai');
+          else if (act === 'reward') toast('Reward jald aa raha hai');
+          else if (act === 'settings') toast('Settings: sound M se on/off, din-raat N se');
+        });
+      })(btns[i]);
+    }
+  })();
+
   // ================================================================ LOBBY CAR SELECTION
   var CAR_CHOICES = [
     { name: 'Raptor GT', color: 0x1a6647, top: 57, accel: 9.0, grip: 9.5, scale: 1.0, note: 'Balanced sport sedan' },
@@ -2298,13 +2397,15 @@
   function applyCarChoice(i) {
     carChoice = ((i % CAR_CHOICES.length) + CAR_CHOICES.length) % CAR_CHOICES.length;
     var c = CAR_CHOICES[carChoice];
-    bodyPaint.color.setHex(c.color);
-    CAR.maxSpeed = c.top; CAR.accel = c.accel; CAR.gripRoad = c.grip; CAR.gripOff = c.grip * 0.45;
+    var up = 1 + 0.04 * upgradeLevel;
+    bodyPaint.color.setHex(paintIndex >= 0 ? PAINTS[paintIndex] : c.color);
+    CAR.maxSpeed = c.top * up; CAR.accel = c.accel * (1 + 0.02 * upgradeLevel);
+    CAR.gripRoad = c.grip; CAR.gripOff = c.grip * 0.45;
     carGroup.scale.setScalar(c.scale);
     try { localStorage.setItem('nagardrive_car', String(carChoice)); } catch (e2) {}
     var nm = document.getElementById('carName'), sp = document.getElementById('carSpecs'), dots = document.getElementById('carDots');
     if (nm) nm.textContent = c.name;
-    if (sp) sp.textContent = c.note + ' · top speed ' + Math.round(c.top * 3.6) + ' km/h';
+    if (sp) sp.textContent = c.note + ' · top ' + Math.round(c.top * up * 3.6) + ' km/h' + (upgradeLevel ? ' · Upg ' + upgradeLevel : '');
     if (dots) {
       var h = '';
       for (var k = 0; k < CAR_CHOICES.length; k++) h += '<i class="' + (k === carChoice ? 'on' : '') + '"></i>';
@@ -2326,26 +2427,63 @@
   playerGroup.visible = false;
   scene.add(playerGroup);
 
+  function makeBackPrint() {
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    var g = cv.getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+    // crown
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.moveTo(92, 76); g.lineTo(100, 44); g.lineTo(120, 62); g.lineTo(128, 34);
+    g.lineTo(136, 62); g.lineTo(156, 44); g.lineTo(164, 76); g.closePath(); g.fill();
+    g.fillRect(92, 80, 72, 9);
+    g.font = '900 38px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('SATYA', 128, 148);
+    g.fillText('GAMES', 128, 190);
+    var t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding;
+    return t;
+  }
+
   (function buildPlayer() {
-    var hoodie = new T.MeshStandardMaterial({ color: 0x15171b, roughness: 0.85 });
-    var pants = new T.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.9 });
+    var hoodie = new T.MeshStandardMaterial({ color: 0x121418, roughness: 0.92 });
+    var pants = new T.MeshStandardMaterial({ color: 0x171a1f, roughness: 0.95 });
     var skin = new T.MeshStandardMaterial({ color: 0xc98d63, roughness: 0.7 });
-    var shoe = new T.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 });
-    var hair = new T.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.9 });
+    var shoe = new T.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.6 });
+    var sole = new T.MeshStandardMaterial({ color: 0xdcdcdc, roughness: 0.85 });
+    var hair = new T.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.95 });
     function part(w, h, d, mat, x, y, z) {
       var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
       m.position.set(x, y, z); m.castShadow = true; playerGroup.add(m); return m;
     }
-    footLegL = part(0.22, 0.85, 0.24, pants, -0.16, 0.45, 0);
-    footLegR = part(0.22, 0.85, 0.24, pants, 0.16, 0.45, 0);
-    part(0.26, 0.14, 0.38, shoe, -0.16, 0.07, 0.05);
-    part(0.26, 0.14, 0.38, shoe, 0.16, 0.07, 0.05);
-    part(0.62, 0.72, 0.34, hoodie, 0, 1.2, 0);
-    footArmL = part(0.18, 0.62, 0.22, hoodie, -0.42, 1.2, 0);
-    footArmR = part(0.18, 0.62, 0.22, hoodie, 0.42, 1.2, 0);
-    var head = new T.Mesh(new T.SphereGeometry(0.17, 16, 12), skin);
-    head.position.set(0, 1.72, 0); head.castShadow = true; playerGroup.add(head);
-    part(0.36, 0.16, 0.36, hair, 0, 1.84, -0.02);
+    // cargo pants legs + pockets
+    footLegL = part(0.26, 0.86, 0.28, pants, -0.17, 0.52, 0);
+    footLegR = part(0.26, 0.86, 0.28, pants, 0.17, 0.52, 0);
+    part(0.07, 0.24, 0.22, pants, -0.31, 0.44, 0.02);
+    part(0.07, 0.24, 0.22, pants, 0.31, 0.44, 0.02);
+    // white sneakers
+    part(0.28, 0.12, 0.44, shoe, -0.17, 0.085, 0.06);
+    part(0.28, 0.12, 0.44, shoe, 0.17, 0.085, 0.06);
+    part(0.29, 0.05, 0.46, sole, -0.17, 0.025, 0.06);
+    part(0.29, 0.05, 0.46, sole, 0.17, 0.025, 0.06);
+    // hoodie torso + hood
+    part(0.64, 0.74, 0.36, hoodie, 0, 1.28, 0);
+    part(0.44, 0.22, 0.16, hoodie, 0, 1.66, -0.2);
+    // arms + hands
+    footArmL = part(0.19, 0.66, 0.24, hoodie, -0.44, 1.26, 0);
+    footArmR = part(0.19, 0.66, 0.24, hoodie, 0.44, 1.26, 0);
+    part(0.16, 0.16, 0.2, skin, -0.44, 0.9, 0);
+    part(0.16, 0.16, 0.2, skin, 0.44, 0.9, 0);
+    // neck + head + hair
+    part(0.18, 0.14, 0.18, skin, 0, 1.68, 0);
+    var head = new T.Mesh(new T.SphereGeometry(0.185, 18, 14), skin);
+    head.position.set(0, 1.86, 0); head.castShadow = true; playerGroup.add(head);
+    part(0.4, 0.16, 0.4, hair, 0, 2.0, -0.01);
+    part(0.4, 0.22, 0.12, hair, 0, 1.9, -0.16);
+    // SATYA GAMES print on the back
+    var print = new T.Mesh(new T.PlaneGeometry(0.46, 0.46), new T.MeshBasicMaterial({ map: makeBackPrint(), transparent: true }));
+    print.position.set(0, 1.3, -0.185); print.rotation.y = Math.PI;
+    playerGroup.add(print);
   })();
 
   function collidesAt(x, z, r) {
@@ -2379,7 +2517,7 @@
       car.vx = 0; car.vz = 0;
       toast('On foot — car ke paas jaake F dabao (wapis baithne ke liye)');
     } else {
-      if (Math.hypot(foot.x - car.x, foot.z - car.z) > 5) { toast('Car ke paas jao, phir F dabao'); return; }
+      if (Math.hypot(foot.x - car.x, foot.z - car.z) > 7) { toast('Car ke paas jao, phir F dabao'); return; }
       onFoot = false;
       playerGroup.visible = false;
       toast('Car me wapis aa gaye');
@@ -2498,20 +2636,26 @@
 
   // ---------------------------------------------------------------- on-foot loop + prompt
   var elPrompt = document.getElementById('prompt');
-  var promptText = '';
-  function setPrompt(t) {
-    if (t === promptText) return;
-    promptText = t;
+  var promptText = '', promptAction = null;
+  function setPrompt(t, action) {
+    if (t === promptText && (action || null) === promptAction) return;
+    promptText = t; promptAction = action || null;
     if (elPrompt) { elPrompt.textContent = t || ''; elPrompt.classList.toggle('show', !!t); }
   }
   function updatePrompt() {
+    var touchUI = document.body.classList.contains('touch');
     if (!onFoot) { setPrompt(''); return; }
-    if (inInterior >= 0) { setPrompt('E — building se bahar niklo'); return; }
+    if (inInterior >= 0) { setPrompt(touchUI ? 'Tap — building se bahar niklo' : 'E — building se bahar niklo', 'interact'); return; }
     var d = nearestDoor();
-    if (d) { setPrompt('E — Enter ' + d.name); return; }
-    if (Math.hypot(foot.x - car.x, foot.z - car.z) < 5) { setPrompt('F — Car me baitho'); return; }
+    if (d) { setPrompt((touchUI ? 'Tap — Enter ' : 'E — Enter ') + d.name, 'interact'); return; }
+    if (Math.hypot(foot.x - car.x, foot.z - car.z) < 7) { setPrompt(touchUI ? 'Tap — Car me baitho' : 'F — Car me baitho', 'seat'); return; }
     setPrompt('');
   }
+  if (elPrompt) elPrompt.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    if (promptAction === 'seat') toggleCarSeat();
+    else if (promptAction === 'interact') interact();
+  });
 
   function updateOnFoot(dt) {
     var turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
@@ -2595,15 +2739,8 @@
       if (Math.abs(timeOfDay - timeTarget) > 0.002) applyTimeOfDay(damp(timeOfDay, timeTarget, 2.5, dt));
       updateAudio();
     } else {
-      // idle camera before start: slow orbit around the car
-      if (!started) {
-        var t = now * 0.00018;
-        camPos.x = car.x + Math.sin(t) * 16;
-        camPos.y = 6.5;
-        camPos.z = car.z + Math.cos(t) * 16;
-        camera.position.copy(camPos);
-        camera.lookAt(car.x, 1.2, car.z);
-      }
+      // lobby camera before start: character standing in front of the CAR STORE
+      if (!started) lobbyCamera(now);
       updateVisuals(dt);
     }
 

@@ -66,6 +66,22 @@ Note: this is a lightweight Three.js open world — the zones are simple shapes
 (no textures/physics detail like a AAA game), and interiors are small single
 rooms. The city grid roads still work for the delivery job.
 
+
+## v3 — lobby (reference style), character, easier "get back in car"
+- **Lobby:** after the intro the camera shows the character standing in front of the
+  CAR STORE with the selected car parked next to him. Top bar: SATYA GAMES profile,
+  coins/gems, Shop / Reward / Settings. Left menu: Car Store (next car), Garage (car
+  stats), Upgrade (top speed +4% per level, max 5), Paint (cycles 6 colours), Mods.
+  Bottom: car picker with < > arrows + START DRIVING. Upgrade/paint/car choice are
+  saved in localStorage.
+- **Character:** black SATYA GAMES hoodie (crown + name print on the back), cargo
+  pants, white sneakers, dark hair — the same character is used in the lobby and
+  when walking around.
+- **Getting back in the car:** when on foot and near the car (within 7 m) a big
+  button appears — "F — Car me baitho" on desktop, "Tap — Car me baitho" on touch.
+  Clicking it (or F) puts you back in the car. The same button handles doors (E).
+- HUD is hidden while in the lobby, and the zone labels hide in the lobby too.
+
 ## Controls
 - Accelerate: W / Arrow Up
 - Brake / reverse: S / Arrow Down
