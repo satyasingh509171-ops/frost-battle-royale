@@ -36,6 +36,9 @@ jobs:
           cd nagar-drive
           npx cap add android
           npx cap sync android
+          # SATYA GAMES logo as the Android launcher / app icon
+          cp -r android-res/. android/app/src/main/res/
+          ls android/app/src/main/res/mipmap-xxxhdpi/
 
       - name: Build debug APK
         run: |
