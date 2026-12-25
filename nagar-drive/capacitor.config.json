@@ -1,0 +1,8 @@
+{
+  "appId": "com.satyagames.nagardrive",
+  "appName": "Nagar Drive",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
