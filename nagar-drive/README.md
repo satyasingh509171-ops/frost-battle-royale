@@ -82,6 +82,17 @@ rooms. The city grid roads still work for the delivery job.
   Clicking it (or F) puts you back in the car. The same button handles doors (E).
 - HUD is hidden while in the lobby, and the zone labels hide in the lobby too.
 
+
+## Performance (v4) — lag fix
+- Pixel ratio is capped (mobile 1.0, desktop 1.5) instead of 1.75.
+- Shadow map is smaller (mobile 1024, desktop 1536) and the shadow area is tighter (±70).
+- Shadows now refresh every 3rd frame instead of every frame (`shadowMap.autoUpdate = false`).
+- HUD (speedo + minimap canvas) redraws at ~20 fps instead of every frame.
+- The 16 houses use two InstancedMesh objects instead of 32 separate meshes.
+- Auto quality: if the game runs under ~28 fps it drops a quality level and shows
+  "Performance mode" — level 2 = high (shadows + 1.5x), 1 = medium (shadows, 1x),
+  0 = low (no shadows, 0.75x). Phones start at level 1.
+
 ## Controls
 - Accelerate: W / Arrow Up
 - Brake / reverse: S / Arrow Down

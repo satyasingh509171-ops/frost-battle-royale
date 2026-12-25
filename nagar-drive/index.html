@@ -379,14 +379,18 @@
 
   // ---------------------------------------------------------------- renderer
   var canvas = $('game');
+  // lightweight device check: phones/tablets start on the medium quality level
+  var IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) < 900);
   var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1 : 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;   // shadows refresh every few frames, not every frame
+  renderer.shadowMap.needsUpdate = true;
 
   var scene = new T.Scene();
   scene.fog = new T.Fog(0xbdd5e6, 150, 560);
@@ -435,9 +439,9 @@
   var sun = new T.DirectionalLight(0xfff0d8, 2.5);
   sun.position.set(60, 95, 45);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
-  sun.shadow.camera.top = 95; sun.shadow.camera.bottom = -95;
+  sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 1536, IS_MOBILE ? 1024 : 1536);
+  sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
+  sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 320;
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.05;
@@ -2173,15 +2177,25 @@
     var bodyGeo = new T.BoxGeometry(12, 5, 9);
     var roofGeo = new T.ConeGeometry(9.4, 3.4, 4);
     roofGeo.rotateY(Math.PI / 4);
+    var total = rows.length * xs.length;
+    var bodies = new T.InstancedMesh(bodyGeo, new T.MeshStandardMaterial({ roughness: 0.9 }), total);
+    var roofs = new T.InstancedMesh(roofGeo, new T.MeshStandardMaterial({ roughness: 0.85 }), total);
+    bodies.castShadow = true; bodies.receiveShadow = true; roofs.castShadow = true;
+    var dummy = new T.Object3D(), col = new T.Color(), hi = 0;
     for (var r = 0; r < rows.length; r++) for (var i = 0; i < xs.length; i++) {
       var hx = xs[i], hz = rows[r];
-      var body = new T.Mesh(bodyGeo, new T.MeshStandardMaterial({ color: hcols[(i + r) % hcols.length], roughness: 0.9 }));
-      body.position.set(hx, 2.5, hz); body.castShadow = true; body.receiveShadow = true; scene.add(body);
-      var roof = new T.Mesh(roofGeo, new T.MeshStandardMaterial({ color: roofCols[(i + r) % roofCols.length], roughness: 0.85 }));
-      roof.position.set(hx, 6.6, hz); roof.castShadow = true; scene.add(roof);
+      dummy.position.set(hx, 2.5, hz); dummy.updateMatrix();
+      bodies.setMatrixAt(hi, dummy.matrix); bodies.setColorAt(hi, col.setHex(hcols[(i + r) % hcols.length]));
+      dummy.position.set(hx, 6.6, hz); dummy.updateMatrix();
+      roofs.setMatrixAt(hi, dummy.matrix); roofs.setColorAt(hi, col.setHex(roofCols[(i + r) % roofCols.length]));
+      hi++;
       addCol(hx - 6.2, hx + 6.2, hz - 4.7, hz + 4.7);
       houseSpots.push({ x: hx, z: hz });
     }
+    bodies.instanceMatrix.needsUpdate = true; roofs.instanceMatrix.needsUpdate = true;
+    if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+    if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
+    scene.add(bodies); scene.add(roofs);
   })();
 
   // ---------------------------------------------------------------- petrol pump
@@ -2709,10 +2723,51 @@
     if (b2) b2.addEventListener('pointerdown', function (e) { e.preventDefault(); interact(); });
   })();
 
+  // ================================================================ PERFORMANCE / QUALITY
+  // level 2 = high (shadows + hi-res), 1 = medium (shadows, 1x), 0 = low (no shadows, 0.75x)
+  var qualityLevel = IS_MOBILE ? 1 : 2;
+  var shadowsOn = true;
+
+  function applyQuality(level) {
+    level = clamp(level, 0, 2);
+    qualityLevel = level;
+    if (level >= 2) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    else if (level === 1) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+    else renderer.setPixelRatio(0.75);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    var wantShadows = level >= 1;
+    if (wantShadows !== shadowsOn) {
+      shadowsOn = wantShadows;
+      renderer.shadowMap.enabled = wantShadows;
+      sun.castShadow = wantShadows;
+      scene.traverse(function (o) {
+        if (!o.material) return;
+        var mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (var i = 0; i < mats.length; i++) mats[i].needsUpdate = true;
+      });
+    }
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  var perfAcc = 0, perfFrames = 0, perfCooldown = 0;
+  function adaptQuality(dt) {
+    perfAcc += dt; perfFrames++;
+    if (perfCooldown > 0) perfCooldown -= dt;
+    if (perfAcc < 1.5) return;
+    var fps = perfFrames / perfAcc;
+    perfAcc = 0; perfFrames = 0;
+    if (fps < 28 && qualityLevel > 0 && perfCooldown <= 0) {
+      applyQuality(qualityLevel - 1);
+      perfCooldown = 4;
+      toast('Performance mode: graphics quality kam ki (level ' + qualityLevel + ')');
+    }
+  }
+
   // ---------------------------------------------------------------- main loop
   var last = performance.now();
   var acc = 0;
   var STEP = 1 / 120;
+  var frameNo = 0, hudAcc = 0;
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -2744,13 +2799,22 @@
       updateVisuals(dt);
     }
 
+    frameNo++;
+    // refresh the shadow map every 3rd frame (big saving, looks the same)
+    if (shadowsOn && frameNo % 3 === 0) renderer.shadowMap.needsUpdate = true;
+    adaptQuality(dt);
+
     renderer.render(scene, camera);
-    if (started) updateHUD(dt);
+
+    // HUD (speedo + minimap) at ~20 fps instead of every frame
+    hudAcc += dt;
+    if (started && hudAcc >= 0.05) { updateHUD(hudAcc); hudAcc = 0; }
   }
 
   // initial state
   carGroup.position.set(car.x, 0, car.z);
   updateVisuals(0.016);
+  applyQuality(qualityLevel);
   requestAnimationFrame(frame);
 
   // expose a tiny hook for automated checks
@@ -2758,6 +2822,7 @@
     car: car, input: input, traffic: traffic, mission: mission, colliders: colliders, buildings: buildings,
     start: startGame, foot: foot, seat: toggleCarSeat, interact: interact, applyCar: applyCarChoice,
     get onFoot() { return onFoot; }, get interior() { return inInterior; }, get carChoice() { return carChoice; },
+    get quality() { return qualityLevel; }, setQuality: applyQuality,
     get state() { return { x: car.x, z: car.z, speed: car.speed, yaw: car.yaw, money: money, jobs: jobsDone }; }
   };
 })();
