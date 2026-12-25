@@ -38,6 +38,34 @@ Notes:
 - This is a client-side gate: it stops normal visitors, but it is not real
   security (someone who edits the page or clears site data can bypass it).
 
+
+## Open world v2 — map, lobby and on-foot mode
+**Lobby:** after the intro the car stands in the lobby with the camera orbiting it.
+Use the ‹ › arrows to pick your car (Raptor GT, Crimson Z, Shadow SUV, Nagar Taxi —
+each has its own colour, top speed, acceleration and grip) and the choice is saved
+on the device. Then press **START DRIVING**.
+
+**Map zones** (labels float over each one, and the minimap shows them too):
+- City Center + skyscrapers (the original 7x7 grid)
+- Beach, sea, a bridge and a small island
+- Racing Track (oval, grandstand, floodlights, pit building)
+- Airport (runway, apron, terminal, control tower, parked aircraft)
+- Ship Port (pier, containers, cranes, cargo ship)
+- Residential Area (two streets of houses, one house is enterable)
+- Petrol Pump (canopy, pumps, shop, price sign)
+- Car Store & Garage (showroom with display cars, garage, both enterable)
+- Highways, ring road and bridges around the city
+- Mountains / Hills on the west side
+
+**On foot:** press **F** to get out of the car (car must be stopped), walk with
+W A S D, press **F** again near the car to get back in. Walk to a door and press
+**E** to enter the building (Car Store, Garage, House, Airport Terminal); press
+**E** again inside to come back out. Touch devices get CAR / USE buttons.
+
+Note: this is a lightweight Three.js open world — the zones are simple shapes
+(no textures/physics detail like a AAA game), and interiors are small single
+rooms. The city grid roads still work for the delivery job.
+
 ## Controls
 - Accelerate: W / Arrow Up
 - Brake / reverse: S / Arrow Down
@@ -48,6 +76,8 @@ Notes:
 - Reset car: R
 - Pause: P / Esc
 - Sound on/off: M
+- Exit / enter car: F
+- Enter building: E
 - Touch devices get on-screen buttons automatically.
 
 ## Gameplay

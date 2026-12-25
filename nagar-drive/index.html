@@ -169,6 +169,23 @@
   .signedIn { margin-top: 7px; font-size: 11px; color: rgba(255,255,255,0.55); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .signedIn b { color: #fff; font-weight: 700; }
   .signedIn button { background: none; border: 0; color: #ff8f86; font-size: 11px; cursor: pointer; text-decoration: underline; padding: 0; font-family: inherit; }
+
+  /* ---------------- lobby car picker + prompt (v2) ---------------- */
+  .overlay.lobby { align-items: flex-end; background: linear-gradient(to bottom, rgba(4,8,14,0) 0%, rgba(4,8,14,0.12) 28%, rgba(4,8,14,0.93) 100%); }
+  .overlay.lobby .card { max-height: 90vh; overflow-y: auto; }
+  .carPick { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+  .carPick .arrow { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--panel-b); background: rgba(255,255,255,0.09); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; flex: none; }
+  .carPick .arrow:active { transform: translateY(1px); }
+  .carInfo { flex: 1; text-align: center; }
+  .carName { font-size: 21px; font-weight: 900; letter-spacing: 0.07em; color: var(--accent); }
+  .carSpecs { font-size: 11px; color: rgba(255,255,255,0.62); margin-top: 3px; }
+  .carDots { display: flex; gap: 7px; justify-content: center; margin-bottom: 14px; }
+  .carDots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.22); }
+  .carDots i.on { background: var(--accent); box-shadow: 0 0 8px rgba(255,194,51,0.8); }
+  #prompt { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 9px 18px; border-radius: 999px; background: rgba(10,14,20,0.85); border: 1px solid var(--panel-b); font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 0.15s; white-space: nowrap; }
+  #prompt.show { opacity: 1; }
+  #btnSeat { left: 16px; bottom: 244px; width: 62px; height: 62px; font-size: 11px; }
+  #btnAct  { right: 24px; bottom: 336px; width: 62px; height: 62px; font-size: 11px; }
 </style>
 </head>
 <body>
@@ -189,7 +206,7 @@
 
   <div id="driftTag">DRIFT</div>
   <div id="toast"></div>
-  <div id="stamp">Nagar Drive v1.0 · build 2026-12-25</div>
+  <div id="stamp">Nagar Drive v2.0 · open world · build 2026-12-25</div>
 
   <div id="mmWrap" class="panel"><canvas id="minimap" width="340" height="340"></canvas></div>
 
@@ -200,7 +217,9 @@
     <div id="damageBar"><div id="damageFill"></div></div>
   </div>
 
-  <div id="touch">
+  <div id="prompt"></div>
+
+<div id="touch">
     <div class="tbtn" id="btnLeft" data-act="left">◀</div>
     <div class="tbtn" id="btnRight" data-act="right">▶</div>
     <div class="tbtn" id="btnGas" data-act="gas">GAS</div>
@@ -209,6 +228,8 @@
     <div class="tbtn small" id="btnCam" data-act="cam">CAM</div>
     <div class="tbtn small" id="btnReset" data-act="reset">RESET</div>
     <div class="tbtn small" id="btnPause" data-act="pause">II</div>
+    <div class="tbtn small" id="btnSeat" data-act="seat">CAR</div>
+    <div class="tbtn small" id="btnAct" data-act="act">USE</div>
   </div>
 </div>
 
@@ -235,10 +256,19 @@
   <div class="intro-skip">TAP TO SKIP</div>
 </div>
 
-<div class="overlay" id="startScreen">
+<div class="overlay lobby" id="startScreen">
   <div class="card">
     <h1>NAGAR <span>DRIVE</span></h1>
-    <p class="tag">Open-world car simulator · free roam + delivery jobs</p>
+    <p class="tag">Lobby &middot; apni car choose karo, phir START DRIVING dabao</p>
+    <div class="carPick">
+      <button class="arrow" id="carPrev" type="button" aria-label="Previous car">&#8249;</button>
+      <div class="carInfo">
+        <div class="carName" id="carName">Raptor GT</div>
+        <div class="carSpecs" id="carSpecs"></div>
+      </div>
+      <button class="arrow" id="carNext" type="button" aria-label="Next car">&#8250;</button>
+    </div>
+    <div class="carDots" id="carDots"></div>
     <div class="brand">
       <img id="brandLogo" alt="SATYA GAMES logo">
       <div>
@@ -257,6 +287,8 @@
       <div><span>Reset car</span><kbd>R</kbd></div>
       <div><span>Pause</span><kbd>P / Esc</kbd></div>
       <div><span>Sound on/off</span><kbd>M</kbd></div>
+      <div><span>Exit / enter car</span><kbd>F</kbd></div>
+      <div><span>Enter building</span><kbd>E</kbd></div>
       <div><span>Touch</span><kbd>On-screen buttons</kbd></div>
     </div>
     <button class="btn" id="startBtn">START DRIVING</button>
@@ -292,7 +324,7 @@
   var GRID = 7, BLOCK = 56, ROAD = 14, CELL = BLOCK + ROAD;      // 70
   var HALF = GRID * CELL / 2;                                     // 245
   var CITY_HALF = HALF + ROAD / 2;                                // 252
-  var WORLD_LIMIT = CITY_HALF + 30;
+  var WORLD_LIMIT = 640;
   var ROAD_HALF = ROAD / 2, SIDEWALK = 4;
   var ROAD_LINES = [];
   for (var i = 0; i <= GRID; i++) ROAD_LINES.push(-HALF + i * CELL);
@@ -1004,6 +1036,7 @@
     return -HALF + i2 * CELL;
   }
   function onRoad(x, z) {
+    if (extraRoad(x, z)) return true;
     if (Math.abs(x) > CITY_HALF || Math.abs(z) > CITY_HALF) return false;
     var nx = nearestRoadCoord(x), nz = nearestRoadCoord(z);
     if (nx !== null && Math.abs(x - nx) <= ROAD_HALF) return true;
@@ -1635,6 +1668,7 @@
     // city block background
     g.fillStyle = 'rgba(120,140,160,0.10)';
     g.fillRect(X(-CITY_HALF), X(-CITY_HALF), (2 * CITY_HALF) * scale, (2 * CITY_HALF) * scale);
+    drawMapZones(g, X, scale);
 
     // roads
     g.strokeStyle = 'rgba(200,215,230,0.42)';
@@ -1658,10 +1692,11 @@
     g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.stroke();
 
     // player arrow
-    var px = X(car.x), py = X(car.z);
+    var mapX = onFoot ? foot.x : car.x, mapZ = onFoot ? foot.z : car.z, mapYaw = onFoot ? foot.yaw : car.yaw;
+    var px = X(mapX), py = X(mapZ);
     g.save();
     g.translate(px, py);
-    g.rotate(-car.yaw);
+    g.rotate(-mapYaw);
     g.beginPath();
     g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3.5); g.lineTo(-5, 6); g.closePath();
     g.fillStyle = '#ff5a4d'; g.fill();
@@ -1727,6 +1762,8 @@
     if (k === 'ArrowRight' || k === 'KeyD') input.right = true;
     if (k === 'Space') { input.hand = true; e.preventDefault(); }
     if (k === 'KeyR') { resetCar(); }
+    if (k === 'KeyF') { toggleCarSeat(); }
+    if (k === 'KeyE') { interact(); }
     if (k === 'KeyC') { camMode = (camMode + 1) % camModes.length; }
     if (k === 'KeyN') { timeTarget = timeTarget > 0.5 ? 0 : 1; toast(timeTarget ? 'Day' : 'Night'); }
     if (k === 'KeyM') { audio.muted = !audio.muted; if (audio.master) audio.master.gain.value = audio.muted ? 0 : 0.22; toast(audio.muted ? 'Sound off' : 'Sound on'); }
@@ -1849,6 +1886,685 @@
     skyMesh.position.set(car.x, 0, car.z);
   }
 
+
+  // ================================================================ OPEN WORLD EXPANSION (v2)
+  // zones around the city, lobby car selection, on-foot mode, enterable buildings
+  var zSolid = Geo(), zGlow = Geo();
+  function zCol(hex) { var c = new T.Color(hex); return [c.r, c.g, c.b]; }
+  function zBox(x, y, z, w, h, d, col, yaw) { boxRot(zSolid, x, y, z, w, h, d, col, yaw || 0); }
+  function zLit(x, y, z, w, h, d, col, yaw) { boxRot(zGlow, x, y, z, w, h, d, col, yaw || 0); }
+  function addCol(x0, x1, z0, z1) { colliders.push({ x0: x0, x1: x1, z0: z0, z1: z1 }); }
+
+  var RING = 300, RINGW = 18;
+
+  function makeRoadTex() {
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#33373c'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = 'rgba(240,238,225,0.5)'; g.fillRect(0, 8, 256, 4); g.fillRect(0, 116, 256, 4);
+    g.fillStyle = 'rgba(240,238,225,0.9)';
+    for (var i = 0; i < 256; i += 64) g.fillRect(i + 10, 61, 40, 6);
+    var t = new T.CanvasTexture(cv);
+    t.encoding = T.sRGBEncoding;
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+  var roadTexBase = makeRoadTex();
+  function roadStrip(x, z, len, wid, angle, y) {
+    var tex = roadTexBase.clone(); tex.needsUpdate = true;
+    tex.repeat.set(Math.max(1, len / 24), 1);
+    var m = new T.Mesh(new T.PlaneGeometry(len, wid), new T.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = angle || 0;
+    m.position.set(x, y === undefined ? 0.02 : y, z);
+    m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  }
+
+  // road test for everything added outside the city grid
+  function extraRoad(x, z) {
+    var ax = Math.abs(x), az = Math.abs(z);
+    // highway ring
+    if (ax <= RING + 9 && az <= RING + 9 && (Math.abs(ax - RING) <= 9 || Math.abs(az - RING) <= 9)) return true;
+    // city <-> ring connectors
+    if (az <= 7 && ax >= CITY_HALF && ax <= RING) return true;
+    if (ax <= 7 && az >= CITY_HALF && az <= RING) return true;
+    // airport: spur, apron, taxiway, runway
+    if (ax <= 8 && z <= -300 && z >= -392) return true;
+    if (ax <= 90 && z <= -430 && z >= -470) return true;
+    if (ax <= 10 && z <= -470 && z >= -498) return true;
+    if (ax <= 280 && Math.abs(z + 520) <= 22) return true;
+    // racing track oval
+    var ex = x / 150, ez = (z - 430) / 95, e = ex * ex + ez * ez;
+    if (e <= 1 && e >= 0.6) return true;
+    // residential streets
+    if (x >= 318 && x <= 522 && Math.abs(z + 440) <= 7) return true;
+    if (Math.abs(x - 420) <= 7 && z <= -320 && z >= -565) return true;
+    // petrol pump forecourt
+    if (Math.abs(x - 150) <= 17 && Math.abs(z - 332) <= 13) return true;
+    // car store forecourt
+    if (Math.abs(x + 150) <= 32 && z >= 310 && z <= 331) return true;
+    // ship port pier
+    if (x >= 378 && x <= 472 && z >= 186 && z <= 244) return true;
+    // bridge to the island + island itself
+    if (ax <= 8 && x >= 380 && x <= 560) return true;
+    if (Math.hypot(x - 600, z) <= 50) return true;
+    return false;
+  }
+
+  // ---------------------------------------------------------------- highway ring
+  (function highway() {
+    var half = RING + RINGW / 2;
+    roadStrip(0, -RING, half * 2, RINGW, 0);
+    roadStrip(0, RING, half * 2, RINGW, 0);
+    roadStrip(-RING, 0, half * 2, RINGW, Math.PI / 2);
+    roadStrip(RING, 0, half * 2, RINGW, Math.PI / 2);
+    var mid = (CITY_HALF + RING) / 2, len = RING - CITY_HALF;
+    roadStrip(mid, 0, len, 14, 0);
+    roadStrip(-mid, 0, len, 14, 0);
+    roadStrip(0, mid, len, 14, Math.PI / 2);
+    roadStrip(0, -mid, len, 14, Math.PI / 2);
+    // a few street lamps along the ring
+    for (var i = 0; i < 16; i++) {
+      var p = -290 + i * 38.5;
+      zBox(p, 4, -(RING + RINGW / 2 + 1.2), 0.35, 8, 0.35, zCol(0x9aa0a6));
+      zBox(p, 8.1, -(RING + RINGW / 2 + 1.2), 1.6, 0.25, 0.5, zCol(0xfff0c0));
+      zBox(p, 4, (RING + RINGW / 2 + 1.2), 0.35, 8, 0.35, zCol(0x9aa0a6));
+      zBox(p, 8.1, (RING + RINGW / 2 + 1.2), 1.6, 0.25, 0.5, zCol(0xfff0c0));
+    }
+  })();
+
+  // ---------------------------------------------------------------- beach + sea + bridge + island
+  (function beachAndSea() {
+    var sand = new T.Mesh(new T.PlaneGeometry(64, 520), new T.MeshStandardMaterial({ color: 0xe6d5a8, roughness: 1 }));
+    sand.rotation.x = -Math.PI / 2; sand.position.set(348, 0.015, 0); sand.receiveShadow = true; scene.add(sand);
+
+    var sea = new T.Mesh(new T.PlaneGeometry(900, 1500), new T.MeshStandardMaterial({ color: 0x1c6ea4, roughness: 0.18, metalness: 0.35 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(380 + 450, -0.025, 0); scene.add(sea);
+
+    // palms + umbrellas
+    for (var i = 0; i < 14; i++) {
+      var pz = -240 + i * 35 + rr(-6, 6), px = 326 + rr(0, 26);
+      zBox(px, 3, pz, 0.5, 6, 0.5, zCol(0x8a6a45));
+      for (var k = 0; k < 4; k++) boxRot(zSolid, px, 6.2, pz, 4.6, 0.18, 1.0, zCol(0x2f7d3a), k * Math.PI / 4);
+    }
+    for (var u = 0; u < 6; u++) {
+      var ux = 324 + rr(0, 18), uz = -200 + u * 70;
+      zBox(ux, 1.2, uz, 0.15, 2.4, 0.15, zCol(0xdddddd));
+      zBox(ux, 2.6, uz, 3.4, 0.25, 3.4, zCol(0xe8483c));
+    }
+
+    // shoreline blockers (gap at the bridge and at the port pier)
+    addCol(372, 380, -262, -12);
+    addCol(372, 380, 12, 180);
+    addCol(372, 380, 250, 262);
+
+    // bridge to the island
+    roadStrip(470, 0, 180, 16, 0, 0.3);
+    for (var b = 0; b < 9; b++) {
+      var bx = 392 + b * 21;
+      zBox(bx, -0.4, 0, 2.2, 1.6, 16, zCol(0x8d939a));
+    }
+    zBox(470, 1.0, -8.2, 180, 1.0, 0.5, zCol(0xd8dde3));
+    zBox(470, 1.0, 8.2, 180, 1.0, 0.5, zCol(0xd8dde3));
+    addCol(382, 560, -10.5, -7.6);
+    addCol(382, 560, 7.6, 10.5);
+
+    // island
+    var isle = new T.Mesh(new T.CircleGeometry(56, 40), new T.MeshStandardMaterial({ color: 0x6b8f55, roughness: 1 }));
+    isle.rotation.x = -Math.PI / 2; isle.position.set(600, 0.01, 0); isle.receiveShadow = true; scene.add(isle);
+    for (var t = 0; t < 10; t++) {
+      var a = t * 0.63, r = 26 + (t % 3) * 8;
+      var ix = 600 + Math.cos(a) * r, iz = Math.sin(a) * r;
+      zBox(ix, 3, iz, 0.5, 6, 0.5, zCol(0x8a6a45));
+      for (var k2 = 0; k2 < 4; k2++) boxRot(zSolid, ix, 6.2, iz, 4.6, 0.18, 1.0, zCol(0x2f7d3a), k2 * Math.PI / 4);
+    }
+    zBox(600, 2.5, 0, 10, 5, 8, zCol(0xf0e6d2));
+    zBox(600, 6.2, 0, 12, 0.6, 10, zCol(0xc0392b));
+    addCol(594, 606, -5, 5);
+  })();
+
+  // ---------------------------------------------------------------- racing track
+  (function raceTrack() {
+    var cx = 0, cz = 430;
+    var ring = new T.Mesh(new T.RingGeometry(0.78, 1, 80, 1), new T.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.95, side: T.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.scale.set(150, 95, 1); ring.position.set(cx, 0.03, cz); ring.receiveShadow = true; scene.add(ring);
+    var kerb = new T.Mesh(new T.RingGeometry(1.0, 1.05, 80, 1), new T.MeshStandardMaterial({ color: 0xd83a2f, roughness: 0.8, side: T.DoubleSide }));
+    kerb.rotation.x = -Math.PI / 2; kerb.scale.set(150, 95, 1); kerb.position.set(cx, 0.04, cz); scene.add(kerb);
+    var kerb2 = new T.Mesh(new T.RingGeometry(0.74, 0.78, 80, 1), new T.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.8, side: T.DoubleSide }));
+    kerb2.rotation.x = -Math.PI / 2; kerb2.scale.set(150, 95, 1); kerb2.position.set(cx, 0.04, cz); scene.add(kerb2);
+    // start / finish line
+    zBox(0, 0.07, cz + 92, 18, 0.05, 2.4, zCol(0xffffff));
+    // grandstand
+    zBox(cx, 4, cz - 112, 96, 8, 16, zCol(0xdedede));
+    zBox(cx, 8.6, cz - 116, 96, 1.4, 6, zCol(0xc0392b));
+    addCol(cx - 48, cx + 48, cz - 121, cz - 104);
+    // floodlight towers
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2 + Math.PI / 4;
+      var lx = cx + Math.cos(a) * 168, lz = cz + Math.sin(a) * 108;
+      zBox(lx, 10, lz, 0.8, 20, 0.8, zCol(0x9aa0a6));
+      zBox(lx, 20.5, lz, 4, 1.2, 2, zCol(0xfff4d0));
+      addCol(lx - 0.8, lx + 0.8, lz - 0.8, lz + 0.8);
+    }
+    // pit lane building
+    zBox(140, 3.5, cz - 20, 12, 7, 44, zCol(0xe8e8e8));
+    addCol(134, 146, cz - 42, cz + 2);
+  })();
+
+  // ---------------------------------------------------------------- airport
+  (function airport() {
+    roadStrip(0, -345, 90, 16, Math.PI / 2);
+    roadStrip(0, -520, 560, 44, 0, 0.03);
+    var apron = new T.Mesh(new T.PlaneGeometry(180, 40), new T.MeshStandardMaterial({ color: 0x4a4e53, roughness: 0.95 }));
+    apron.rotation.x = -Math.PI / 2; apron.position.set(0, 0.025, -450); apron.receiveShadow = true; scene.add(apron);
+    roadStrip(0, -484, 30, 16, Math.PI / 2, 0.03);
+    // runway centre line
+    for (var i = 0; i < 18; i++) zBox(-255 + i * 30, 0.05, -520, 14, 0.04, 1.2, zCol(0xf2f2f2));
+
+    // terminal
+    zBox(0, 7, -410, 140, 14, 40, zCol(0xe6e9ed));
+    zBox(0, 14.6, -410, 146, 1.2, 44, zCol(0x9fb4c7));
+    for (var g = 0; g < 9; g++) zLit(-60 + g * 15, 5, -390.2, 11, 8, 0.3, zCol(0x9fd8ff));
+    addCol(-72, 72, -430, -390);
+    // control tower
+    zBox(110, 16, -430, 6, 32, 6, zCol(0xdfe3e8));
+    zBox(110, 33, -430, 11, 3, 11, zCol(0x8fd0ff));
+    zBox(110, 35, -430, 13, 0.5, 13, zCol(0x5c6672));
+    addCol(106, 114, -434, -426);
+    // two parked aircraft
+    for (var p = 0; p < 2; p++) {
+      var px = p === 0 ? 120 : -130, pz = -520;
+      zBox(px, 4.4, pz, 26, 3.2, 3.4, zCol(0xf4f6f8));
+      zBox(px, 4.4, pz, 4.2, 0.6, 26, zCol(0xeef1f4));
+      zBox(px, 7.2, pz - 11, 0.6, 4.2, 4, zCol(0x1f6fb2));
+      zBox(px - 6, 3.2, pz, 3, 1.6, 1.6, zCol(0x5a636e));
+      zBox(px + 6, 3.2, pz, 3, 1.6, 1.6, zCol(0x5a636e));
+      addCol(px - 13, px + 13, pz - 13, pz + 13);
+    }
+  })();
+
+  // ---------------------------------------------------------------- ship port
+  (function port() {
+    var deck = new T.Mesh(new T.PlaneGeometry(96, 58), new T.MeshStandardMaterial({ color: 0x5a5f66, roughness: 0.95 }));
+    deck.rotation.x = -Math.PI / 2; deck.position.set(428, 0.05, 215); deck.receiveShadow = true; scene.add(deck);
+    addCol(380, 474, 178, 186);
+    addCol(380, 474, 244, 252);
+    addCol(474, 480, 180, 250);
+
+    var cols = [0xd35400, 0x2980b9, 0x27ae60, 0xc0392b, 0xf1c40f, 0x8e44ad];
+    for (var i = 0; i < 12; i++) {
+      var cxp = 390 + (i % 4) * 13, czp = 190 + Math.floor(i / 4) * 8;
+      zBox(cxp, 1.6, czp, 11, 2.8, 6, zCol(cols[i % cols.length]));
+      if (i % 3 === 0) zBox(cxp, 4.5, czp, 11, 2.8, 6, zCol(cols[(i + 2) % cols.length]));
+      addCol(cxp - 5.6, cxp + 5.6, czp - 3.1, czp + 3.1);
+    }
+    // cranes
+    for (var c = 0; c < 2; c++) {
+      var crx = 452, crz = c === 0 ? 196 : 234;
+      zBox(crx, 15, crz, 4, 30, 4, zCol(0xf2b705));
+      zBox(crx + 10, 30, crz, 26, 1.6, 3, zCol(0xf2b705));
+      zBox(crx + 16, 24, crz, 0.4, 11, 0.4, zCol(0x555555));
+      addCol(crx - 2.5, crx + 2.5, crz - 2.5, crz + 2.5);
+    }
+    // cargo ship
+    zBox(540, 2.2, 215, 86, 7, 20, zCol(0x2c3e50));
+    zBox(540, 6.4, 215, 80, 0.8, 18, zCol(0x8e5a3c));
+    zBox(568, 12, 215, 16, 11, 14, zCol(0xf0f0f0));
+    zBox(568, 18.4, 215, 8, 2, 8, zCol(0x2e86c1));
+    addCol(497, 583, 205, 225);
+  })();
+
+  // ---------------------------------------------------------------- residential area
+  var houseSpots = [];
+  (function residential() {
+    roadStrip(420, -440, 204, 14, 0, 0.02);
+    roadStrip(420, -442, 245, 14, Math.PI / 2, 0.02);
+    var xs = [332, 354, 376, 398, 444, 466, 488, 510];
+    var rows = [-468, -412];
+    var hcols = [0xf1e4d0, 0xe8d3bd, 0xdbe6ef, 0xf4d9c6, 0xe6e9d8, 0xf0e2c8];
+    var roofCols = [0xa63d2e, 0x8e4b2f, 0x5c6b7a, 0xb3542f, 0x7a5a3a];
+    var bodyGeo = new T.BoxGeometry(12, 5, 9);
+    var roofGeo = new T.ConeGeometry(9.4, 3.4, 4);
+    roofGeo.rotateY(Math.PI / 4);
+    for (var r = 0; r < rows.length; r++) for (var i = 0; i < xs.length; i++) {
+      var hx = xs[i], hz = rows[r];
+      var body = new T.Mesh(bodyGeo, new T.MeshStandardMaterial({ color: hcols[(i + r) % hcols.length], roughness: 0.9 }));
+      body.position.set(hx, 2.5, hz); body.castShadow = true; body.receiveShadow = true; scene.add(body);
+      var roof = new T.Mesh(roofGeo, new T.MeshStandardMaterial({ color: roofCols[(i + r) % roofCols.length], roughness: 0.85 }));
+      roof.position.set(hx, 6.6, hz); roof.castShadow = true; scene.add(roof);
+      addCol(hx - 6.2, hx + 6.2, hz - 4.7, hz + 4.7);
+      houseSpots.push({ x: hx, z: hz });
+    }
+  })();
+
+  // ---------------------------------------------------------------- petrol pump
+  (function petrolPump() {
+    var fc = new T.Mesh(new T.PlaneGeometry(34, 26), new T.MeshStandardMaterial({ color: 0x4b4f55, roughness: 0.95 }));
+    fc.rotation.x = -Math.PI / 2; fc.position.set(150, 0.03, 332); fc.receiveShadow = true; scene.add(fc);
+    for (var sx = -1; sx <= 1; sx += 2) for (var sz = -1; sz <= 1; sz += 2)
+      zBox(150 + sx * 8, 3, 332 + sz * 5, 0.8, 6, 0.8, zCol(0xd9dde2));
+    zBox(150, 6.4, 332, 20, 0.8, 14, zCol(0xd62828));
+    zBox(150, 6.95, 332, 20.6, 0.25, 14.6, zCol(0xffffff));
+    zBox(146, 1.2, 332, 1.6, 2.4, 1.0, zCol(0xf0f0f0));
+    zBox(154, 1.2, 332, 1.6, 2.4, 1.0, zCol(0xf0f0f0));
+    zBox(166, 3, 332, 12, 6, 10, zCol(0xece9e0));
+    zBox(166, 6.6, 332, 13, 0.5, 11, zCol(0x2f7dd1));
+    zLit(166, 4.6, 326.9, 9, 1.2, 0.3, zCol(0xffd166));
+    addCol(160, 172, 327, 337);
+    addCol(144.4, 147.6, 331, 333);
+    addCol(152.4, 155.6, 331, 333);
+    zBox(136, 5, 332, 0.5, 10, 0.5, zCol(0x888888));
+    zLit(136, 10.6, 332, 5.4, 2.6, 0.4, zCol(0xffc233));
+    addCol(135.6, 136.4, 331.6, 332.4);
+  })();
+
+  // ---------------------------------------------------------------- car store + garage
+  var carStoreDoor = { x: -150, z: 328, name: 'Car Store', interior: 0 };
+  (function carStore() {
+    // forecourt
+    var fc = new T.Mesh(new T.PlaneGeometry(64, 20), new T.MeshStandardMaterial({ color: 0x44484d, roughness: 0.95 }));
+    fc.rotation.x = -Math.PI / 2; fc.position.set(-150, 0.03, 320); fc.receiveShadow = true; scene.add(fc);
+    // showroom shell
+    zBox(-150, 4.5, 348, 44, 9, 36, zCol(0xdfe4ea));
+    zBox(-150, 9.4, 348, 46, 0.8, 38, zCol(0x2b3138));
+    for (var g = 0; g < 5; g++) zLit(-170 + g * 10, 4.2, 329.8, 8, 6.4, 0.3, zCol(0x9fd8ff));
+    zLit(-150, 10.6, 329, 30, 3.2, 0.4, zCol(0xffc233));
+    addCol(-172, -128, 330, 366);
+    // garage
+    zBox(-206, 3.5, 348, 26, 7, 30, zCol(0xb9c2cc));
+    zBox(-206, 7.4, 348, 28, 0.8, 32, zCol(0x4a5560));
+    zLit(-206, 3.2, 332.8, 12, 5.4, 0.3, zCol(0x8fd0ff));
+    addCol(-219, -193, 333, 363);
+    // display cars out front
+    for (var d = 0; d < 3; d++) {
+      var m = new T.Mesh(sharedCarGeo, new T.MeshStandardMaterial({ color: [0xd42a2a, 0xf2c12e, 0x2e86de][d], vertexColors: true, roughness: 0.4, metalness: 0.35 }));
+      m.position.set(-164 + d * 14, 0, 318); m.rotation.y = Math.PI; m.castShadow = true; scene.add(m);
+      addCol(-165.3 + d * 14, -162.7 + d * 14, 315.8, 320.2);
+    }
+  })();
+
+  // ---------------------------------------------------------------- hills + mountains (west)
+  (function hills() {
+    var spots = [
+      [-420, -150, 90, 120], [-520, 60, 120, 165], [-380, 180, 70, 80], [-600, -260, 110, 150],
+      [-470, 320, 80, 100], [-360, -320, 60, 70], [-560, 380, 90, 110], [-640, 100, 100, 140],
+      [-400, 60, 55, 60]
+    ];
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i], x = s[0], z = s[1], r = s[2], h = s[3];
+      var cone = new T.Mesh(new T.ConeGeometry(r, h, 16, 1), new T.MeshStandardMaterial({ color: 0x4d6b3f, roughness: 1 }));
+      cone.position.set(x, h / 2, z); cone.castShadow = true; cone.receiveShadow = true; scene.add(cone);
+      var cap = new T.Mesh(new T.ConeGeometry(r * 0.34, h * 0.34, 16, 1), new T.MeshStandardMaterial({ color: 0xf4f7fa, roughness: 0.9 }));
+      cap.position.set(x, h - h * 0.17 + 0.05, z); scene.add(cap);
+      addCol(x - r * 0.5, x + r * 0.5, z - r * 0.5, z + r * 0.5);
+    }
+  })();
+
+  // ---------------------------------------------------------------- flush zone geometry
+  (function flushZones() {
+    if (zSolid.pos.length) {
+      var m = new T.Mesh(toGeometry(zSolid), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 }));
+      m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    }
+    if (zGlow.pos.length) {
+      var gm = new T.Mesh(toGeometry(zGlow), new T.MeshBasicMaterial({ vertexColors: true }));
+      scene.add(gm);
+    }
+  })();
+
+  // ---------------------------------------------------------------- floating zone labels
+  function roundRectPath(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function makeZoneLabel(text, color, x, y, z) {
+    var fs = 46;
+    var cv = document.createElement('canvas');
+    var g = cv.getContext('2d');
+    g.font = '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    var tw = Math.ceil(g.measureText(text).width);
+    var W = tw + 122, H = 92;
+    cv.width = W; cv.height = H;
+    g = cv.getContext('2d');
+    g.font = '800 ' + fs + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    g.fillStyle = 'rgba(8,12,18,0.8)';
+    roundRectPath(g, 3, 6, W - 6, H - 12, (H - 12) / 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 3; g.stroke();
+    g.beginPath(); g.arc(46, H / 2, 15, 0, 6.3); g.fillStyle = color; g.fill();
+    g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillText(text, 74, H / 2 + 2);
+    var tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding;
+    var spr = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+    var hgt = 8;
+    spr.scale.set(hgt * W / H, hgt, 1);
+    spr.position.set(x, y, z);
+    spr.renderOrder = 999;
+    scene.add(spr);
+  }
+  makeZoneLabel('City Center', '#a855f7', 0, 100, 0);
+  makeZoneLabel('Beach', '#22d3ee', 340, 14, -60);
+  makeZoneLabel('Racing Track', '#ef4444', 0, 14, 430);
+  makeZoneLabel('Airport', '#3b82f6', 0, 24, -410);
+  makeZoneLabel('Ship Port', '#0ea5e9', 440, 24, 215);
+  makeZoneLabel('Residential Area', '#f59e0b', 420, 18, -440);
+  makeZoneLabel('Petrol Pump', '#ef4444', 150, 16, 332);
+  makeZoneLabel('Car Store & Garage', '#facc15', -150, 18, 348);
+  makeZoneLabel('Hills', '#22c55e', -480, 190, 0);
+  makeZoneLabel('Bridge', '#94a3b8', 470, 14, 0);
+  makeZoneLabel('Highway', '#e2e8f0', 300, 14, -160);
+
+  // ---------------------------------------------------------------- minimap zone shapes
+  function drawMapZones(g, X, scale) {
+    g.fillStyle = 'rgba(40,120,180,0.55)';
+    g.fillRect(X(380), X(-700), (WORLD_LIMIT - 380) * scale, 1400 * scale);
+    g.fillStyle = 'rgba(230,214,168,0.5)';
+    g.fillRect(X(316), X(-260), 64 * scale, 520 * scale);
+    g.fillStyle = 'rgba(200,210,220,0.5)';
+    g.fillRect(X(380), X(-8), 180 * scale, 16 * scale);
+    g.beginPath(); g.arc(X(600), X(0), 55 * scale, 0, 6.3); g.fillStyle = 'rgba(90,140,90,0.6)'; g.fill();
+    g.beginPath(); g.ellipse(X(0), X(430), 150 * scale, 95 * scale, 0, 0, 6.3); g.fillStyle = 'rgba(200,60,50,0.45)'; g.fill();
+    g.fillStyle = 'rgba(190,200,210,0.5)';
+    g.fillRect(X(-280), X(-542), 560 * scale, 44 * scale);
+    g.fillStyle = 'rgba(240,180,80,0.35)';
+    g.fillRect(X(318), X(-565), 204 * scale, 245 * scale);
+    g.fillStyle = 'rgba(120,150,170,0.5)';
+    g.fillRect(X(380), X(186), 96 * scale, 58 * scale);
+    g.beginPath(); g.ellipse(X(-480), X(0), 150 * scale, 300 * scale, 0, 0, 6.3); g.fillStyle = 'rgba(70,120,70,0.5)'; g.fill();
+    g.strokeStyle = 'rgba(220,225,230,0.32)'; g.lineWidth = Math.max(1.5, 18 * scale);
+    g.strokeRect(X(-309), X(-309), 618 * scale, 618 * scale);
+  }
+
+  // ================================================================ LOBBY CAR SELECTION
+  var CAR_CHOICES = [
+    { name: 'Raptor GT', color: 0x1a6647, top: 57, accel: 9.0, grip: 9.5, scale: 1.0, note: 'Balanced sport sedan' },
+    { name: 'Crimson Z', color: 0xc0202a, top: 66, accel: 11.0, grip: 8.6, scale: 0.98, note: 'Fastest supercar' },
+    { name: 'Shadow SUV', color: 0xe8eaee, top: 50, accel: 8.0, grip: 11.0, scale: 1.09, note: 'Big grippy SUV' },
+    { name: 'Nagar Taxi', color: 0xf2b705, top: 54, accel: 8.8, grip: 9.8, scale: 1.02, note: 'City taxi' }
+  ];
+  var carChoice = 0;
+  try {
+    var savedCar = parseInt(localStorage.getItem('nagardrive_car'), 10);
+    if (savedCar >= 0 && savedCar < CAR_CHOICES.length) carChoice = savedCar;
+  } catch (e) {}
+
+  function applyCarChoice(i) {
+    carChoice = ((i % CAR_CHOICES.length) + CAR_CHOICES.length) % CAR_CHOICES.length;
+    var c = CAR_CHOICES[carChoice];
+    bodyPaint.color.setHex(c.color);
+    CAR.maxSpeed = c.top; CAR.accel = c.accel; CAR.gripRoad = c.grip; CAR.gripOff = c.grip * 0.45;
+    carGroup.scale.setScalar(c.scale);
+    try { localStorage.setItem('nagardrive_car', String(carChoice)); } catch (e2) {}
+    var nm = document.getElementById('carName'), sp = document.getElementById('carSpecs'), dots = document.getElementById('carDots');
+    if (nm) nm.textContent = c.name;
+    if (sp) sp.textContent = c.note + ' · top speed ' + Math.round(c.top * 3.6) + ' km/h';
+    if (dots) {
+      var h = '';
+      for (var k = 0; k < CAR_CHOICES.length; k++) h += '<i class="' + (k === carChoice ? 'on' : '') + '"></i>';
+      dots.innerHTML = h;
+    }
+  }
+  (function initLobby() {
+    var pv = document.getElementById('carPrev'), nx = document.getElementById('carNext');
+    if (pv) pv.addEventListener('click', function () { applyCarChoice(carChoice - 1); });
+    if (nx) nx.addEventListener('click', function () { applyCarChoice(carChoice + 1); });
+    applyCarChoice(carChoice);
+  })();
+
+  // ================================================================ ON FOOT MODE
+  var onFoot = false;
+  var foot = { x: 0, z: 0, yaw: 0, speed: 0, bob: 0 };
+  var footLegL, footLegR, footArmL, footArmR;
+  var playerGroup = new T.Group();
+  playerGroup.visible = false;
+  scene.add(playerGroup);
+
+  (function buildPlayer() {
+    var hoodie = new T.MeshStandardMaterial({ color: 0x15171b, roughness: 0.85 });
+    var pants = new T.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.9 });
+    var skin = new T.MeshStandardMaterial({ color: 0xc98d63, roughness: 0.7 });
+    var shoe = new T.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 });
+    var hair = new T.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.9 });
+    function part(w, h, d, mat, x, y, z) {
+      var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z); m.castShadow = true; playerGroup.add(m); return m;
+    }
+    footLegL = part(0.22, 0.85, 0.24, pants, -0.16, 0.45, 0);
+    footLegR = part(0.22, 0.85, 0.24, pants, 0.16, 0.45, 0);
+    part(0.26, 0.14, 0.38, shoe, -0.16, 0.07, 0.05);
+    part(0.26, 0.14, 0.38, shoe, 0.16, 0.07, 0.05);
+    part(0.62, 0.72, 0.34, hoodie, 0, 1.2, 0);
+    footArmL = part(0.18, 0.62, 0.22, hoodie, -0.42, 1.2, 0);
+    footArmR = part(0.18, 0.62, 0.22, hoodie, 0.42, 1.2, 0);
+    var head = new T.Mesh(new T.SphereGeometry(0.17, 16, 12), skin);
+    head.position.set(0, 1.72, 0); head.castShadow = true; playerGroup.add(head);
+    part(0.36, 0.16, 0.36, hair, 0, 1.84, -0.02);
+  })();
+
+  function collidesAt(x, z, r) {
+    for (var i = 0; i < colliders.length; i++) {
+      var c = colliders[i];
+      if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return c;
+    }
+    return null;
+  }
+
+  function freeSpot(x, z, r) { return !collidesAt(x, z, r); }
+
+  function toggleCarSeat() {
+    if (!started) return;
+    if (!onFoot) {
+      if (car.speed > 2.5) { toast('Pehle car roko, phir F dabao'); return; }
+      var fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
+      var rx = Math.cos(car.yaw), rz = -Math.sin(car.yaw);
+      var cands = [[rx, rz], [-rx, -rz], [-fx, -fz], [fx, fz]];
+      var ok = false;
+      for (var i = 0; i < cands.length; i++) {
+        var tx = car.x + cands[i][0] * 2.4, tz = car.z + cands[i][1] * 2.4;
+        if (freeSpot(tx, tz, 0.6)) { foot.x = tx; foot.z = tz; ok = true; break; }
+      }
+      if (!ok) { foot.x = car.x; foot.z = car.z + 2.4; }
+      foot.yaw = car.yaw; foot.speed = 0;
+      onFoot = true;
+      playerGroup.visible = true;
+      playerGroup.position.set(foot.x, 0, foot.z);
+      playerGroup.rotation.y = foot.yaw;
+      car.vx = 0; car.vz = 0;
+      toast('On foot — car ke paas jaake F dabao (wapis baithne ke liye)');
+    } else {
+      if (Math.hypot(foot.x - car.x, foot.z - car.z) > 5) { toast('Car ke paas jao, phir F dabao'); return; }
+      onFoot = false;
+      playerGroup.visible = false;
+      toast('Car me wapis aa gaye');
+    }
+    updatePrompt();
+  }
+
+  // ---------------------------------------------------------------- enterable buildings
+  var interiors = [];
+  var doors = [
+    { x: -150, z: 328, name: 'Car Store', interior: 0 },
+    { x: -206, z: 331, name: 'Garage', interior: 1 },
+    { x: 376, z: -404, name: 'House', interior: 2 },
+    { x: 0, z: -388, name: 'Airport Terminal', interior: 3 }
+  ];
+  var inInterior = -1, curDoor = null;
+
+  (function buildInteriors() {
+    var names = ['Car Store', 'Garage', 'House', 'Airport Terminal'];
+    var wallCols = [0x39414b, 0x3a3f45, 0x6b4f3a, 0x3d4a57];
+    var floorCols = [0x2a3138, 0x30343a, 0x7a5c42, 0x4a5560];
+    for (var i = 0; i < names.length; i++) {
+      var ox = 2000 + i * 90, oz = 2000;
+      var g = new T.Group();
+      var floorMat = new T.MeshStandardMaterial({ color: floorCols[i], roughness: 0.9 });
+      var wallMat = new T.MeshStandardMaterial({ color: wallCols[i], roughness: 0.95 });
+      var fl = new T.Mesh(new T.PlaneGeometry(18, 12), floorMat);
+      fl.rotation.x = -Math.PI / 2; fl.position.set(ox, 0.01, oz); g.add(fl);
+      var cl = new T.Mesh(new T.PlaneGeometry(18, 12), new T.MeshStandardMaterial({ color: 0x22262b, roughness: 1, side: T.DoubleSide }));
+      cl.rotation.x = Math.PI / 2; cl.position.set(ox, 4.2, oz); g.add(cl);
+      function wall(x, z, ww, dd) {
+        var m = new T.Mesh(new T.BoxGeometry(ww, 4.2, dd), wallMat);
+        m.position.set(x, 2.1, z); g.add(m);
+      }
+      wall(ox, oz - 6, 18, 0.4);
+      wall(ox - 9, oz, 0.4, 12);
+      wall(ox + 9, oz, 0.4, 12);
+      wall(ox - 5.2, oz + 6, 6.6, 0.4);
+      wall(ox + 5.2, oz + 6, 6.6, 0.4);
+      var dm = new T.Mesh(new T.BoxGeometry(3.6, 0.3, 0.5), new T.MeshBasicMaterial({ color: 0x39d98a }));
+      dm.position.set(ox, 3.2, oz + 6); g.add(dm);
+      addCol(ox - 9.2, ox + 9.2, oz - 6.4, oz - 5.8);
+      addCol(ox - 9.4, ox - 8.8, oz - 6, oz + 6);
+      addCol(ox + 8.8, ox + 9.4, oz - 6, oz + 6);
+      addCol(ox - 8.6, ox - 2.0, oz + 5.8, oz + 6.4);
+      addCol(ox + 2.0, ox + 8.6, oz + 5.8, oz + 6.4);
+      var pl = new T.PointLight(0xfff2d8, 0.9, 30); pl.position.set(ox, 3.8, oz); g.add(pl);
+
+      var propMat = new T.MeshStandardMaterial({ color: 0x8a9099, roughness: 0.7 });
+      function prop(w, h, d, col, x, y, z) {
+        var m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color: col, roughness: 0.7 }));
+        m.position.set(x, y, z); g.add(m); return m;
+      }
+      if (i === 0) {
+        prop(5, 1.1, 1.4, 0xd8dde3, ox - 5, 0.55, oz - 4.6);
+        for (var c = 0; c < 3; c++) {
+          var cm = new T.Mesh(sharedCarGeo, new T.MeshStandardMaterial({ color: [0xd42a2a, 0xf2c12e, 0x2e86de][c], vertexColors: true, roughness: 0.4, metalness: 0.35 }));
+          cm.position.set(ox - 5 + c * 5, 0, oz - 1.5); cm.rotation.y = Math.PI; g.add(cm);
+        }
+      } else if (i === 1) {
+        prop(3, 1.6, 1.2, 0xb0b7bf, ox - 6, 0.8, oz - 4.8);
+        prop(1.2, 1.2, 1.2, 0xd0d4d8, ox + 6, 0.6, oz - 4.6);
+        prop(6, 0.4, 3, 0x3d434a, ox, 0.2, oz - 1);
+        var cm2 = new T.Mesh(sharedCarGeo, new T.MeshStandardMaterial({ color: 0x9aa0a6, vertexColors: true, roughness: 0.5, metalness: 0.3 }));
+        cm2.position.set(ox, 0.9, oz - 1); g.add(cm2);
+      } else if (i === 2) {
+        prop(4.6, 0.8, 1.6, 0x6b5a8a, ox - 5, 0.4, oz - 4.6);
+        prop(1.8, 0.6, 1.0, 0x8a6a45, ox + 1, 0.3, oz - 2.4);
+        prop(2.4, 1.2, 1.4, 0x7a8fa8, ox + 5.4, 0.6, oz - 4.8);
+        prop(2.6, 0.8, 0.4, 0x20262b, ox, 2.6, oz - 5.8);
+      } else {
+        prop(10, 0.8, 1.2, 0x5c6672, ox, 0.4, oz - 4.8);
+        for (var r2 = 0; r2 < 3; r2++) for (var c2 = 0; c2 < 3; c2++)
+          prop(1.2, 0.7, 1.2, 0x3d5a75, ox - 4 + c2 * 4, 0.35, oz - 1 + r2 * 2.4);
+      }
+      scene.add(g);
+      interiors.push({ x: ox, z: oz, name: names[i] });
+    }
+  })();
+
+  function nearestDoor() {
+    var best = null, bd = 3.4;
+    for (var i = 0; i < doors.length; i++) {
+      var d = Math.hypot(foot.x - doors[i].x, foot.z - doors[i].z);
+      if (d < bd) { bd = d; best = doors[i]; }
+    }
+    return best;
+  }
+
+  function interact() {
+    if (!onFoot) return;
+    if (inInterior >= 0) { exitInterior(); return; }
+    var d = nearestDoor();
+    if (d) enterInterior(d);
+  }
+  function enterInterior(d) {
+    var r = interiors[d.interior];
+    curDoor = d; inInterior = d.interior;
+    foot.x = r.x; foot.z = r.z + 3.2; foot.yaw = Math.PI; foot.speed = 0;
+    playerGroup.position.set(foot.x, 0, foot.z);
+    playerGroup.rotation.y = foot.yaw;
+    camPos.set(foot.x, 2.6, foot.z + 4.4);
+    toast('Andar aa gaye — ' + d.name);
+    updatePrompt();
+  }
+  function exitInterior() {
+    if (curDoor) {
+      foot.x = curDoor.x; foot.z = curDoor.z + 2.2; foot.yaw = 0;
+      playerGroup.position.set(foot.x, 0, foot.z);
+      playerGroup.rotation.y = foot.yaw;
+      camPos.set(foot.x, 2.6, foot.z - 4.4);
+    }
+    inInterior = -1; curDoor = null;
+    updatePrompt();
+  }
+
+  // ---------------------------------------------------------------- on-foot loop + prompt
+  var elPrompt = document.getElementById('prompt');
+  var promptText = '';
+  function setPrompt(t) {
+    if (t === promptText) return;
+    promptText = t;
+    if (elPrompt) { elPrompt.textContent = t || ''; elPrompt.classList.toggle('show', !!t); }
+  }
+  function updatePrompt() {
+    if (!onFoot) { setPrompt(''); return; }
+    if (inInterior >= 0) { setPrompt('E — building se bahar niklo'); return; }
+    var d = nearestDoor();
+    if (d) { setPrompt('E — Enter ' + d.name); return; }
+    if (Math.hypot(foot.x - car.x, foot.z - car.z) < 5) { setPrompt('F — Car me baitho'); return; }
+    setPrompt('');
+  }
+
+  function updateOnFoot(dt) {
+    var turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    foot.yaw += turn * 2.6 * dt;
+    var want = input.gas ? 4.8 : (input.brake ? -2.2 : 0);
+    foot.speed = damp(foot.speed, want, 8, dt);
+    var fx = Math.sin(foot.yaw), fz = Math.cos(foot.yaw);
+    var nx = foot.x + fx * foot.speed * dt, nz = foot.z + fz * foot.speed * dt;
+    var r = 0.5;
+    if (collidesAt(nx, nz, r)) {
+      if (!collidesAt(nx, foot.z, r)) nz = foot.z;
+      else if (!collidesAt(foot.x, nz, r)) nx = foot.x;
+      else { nx = foot.x; nz = foot.z; }
+    }
+    foot.x = clamp(nx, -WORLD_LIMIT, WORLD_LIMIT);
+    foot.z = clamp(nz, -WORLD_LIMIT, WORLD_LIMIT);
+
+    var moving = Math.abs(foot.speed) > 0.3;
+    foot.bob += dt * Math.abs(foot.speed) * 3.4;
+    var sw = moving ? Math.sin(foot.bob) * 0.5 : 0;
+    if (footLegL) {
+      footLegL.rotation.x = sw; footLegR.rotation.x = -sw;
+      footArmL.rotation.x = -sw * 0.8; footArmR.rotation.x = sw * 0.8;
+    }
+    playerGroup.position.set(foot.x, 0, foot.z);
+    playerGroup.rotation.y = foot.yaw;
+
+    var inside = inInterior >= 0;
+    var cd = inside ? 3.2 : 4.6, ch = inside ? 2.3 : 2.7;
+    camPos.x = damp(camPos.x, foot.x - fx * cd, 7, dt);
+    camPos.y = damp(camPos.y, ch, 7, dt);
+    camPos.z = damp(camPos.z, foot.z - fz * cd, 7, dt);
+    camLook.x = damp(camLook.x, foot.x + fx * 2, 10, dt);
+    camLook.y = damp(camLook.y, 1.4, 10, dt);
+    camLook.z = damp(camLook.z, foot.z + fz * 2, 10, dt);
+    camera.position.copy(camPos);
+    camera.lookAt(camLook.x, camLook.y, camLook.z);
+    if (Math.abs(camera.fov - 62) > 0.1) { camera.fov = 62; camera.updateProjectionMatrix(); }
+
+    sun.position.set(foot.x + 62, 95, foot.z + 48);
+    sun.target.position.set(foot.x, 0, foot.z);
+    sun.target.updateMatrixWorld();
+    skyMesh.position.set(foot.x, 0, foot.z);
+
+    updatePrompt();
+  }
+
+  (function initTouchExtras() {
+    var b1 = document.getElementById('btnSeat'), b2 = document.getElementById('btnAct');
+    if (b1) b1.addEventListener('pointerdown', function (e) { e.preventDefault(); toggleCarSeat(); });
+    if (b2) b2.addEventListener('pointerdown', function (e) { e.preventDefault(); interact(); });
+  })();
+
   // ---------------------------------------------------------------- main loop
   var last = performance.now();
   var acc = 0;
@@ -1861,14 +2577,19 @@
     if (dt > 0.1) dt = 0.1;
 
     if (started && !paused) {
-      acc += dt;
-      var steps = 0;
-      while (acc >= STEP && steps < 10) { stepPhysics(STEP); acc -= STEP; steps++; }
-      if (steps >= 10) acc = 0;
-      updateTraffic(dt);
-      updateMission(dt);
-      updateVisuals(dt);
-      updateCamera(dt);
+      if (!onFoot) {
+        acc += dt;
+        var steps = 0;
+        while (acc >= STEP && steps < 10) { stepPhysics(STEP); acc -= STEP; steps++; }
+        if (steps >= 10) acc = 0;
+        updateTraffic(dt);
+        updateMission(dt);
+        updateVisuals(dt);
+        updateCamera(dt);
+      } else {
+        updateOnFoot(dt);
+        updateVisuals(dt);
+      }
       if (window.__freeCam) { var fc = window.__freeCam; camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); }
       // day/night lerp
       if (Math.abs(timeOfDay - timeTarget) > 0.002) applyTimeOfDay(damp(timeOfDay, timeTarget, 2.5, dt));
@@ -1898,7 +2619,9 @@
   // expose a tiny hook for automated checks
   window.__game = {
     car: car, input: input, traffic: traffic, mission: mission, colliders: colliders, buildings: buildings,
-    start: startGame, get state() { return { x: car.x, z: car.z, speed: car.speed, yaw: car.yaw, money: money, jobs: jobsDone }; }
+    start: startGame, foot: foot, seat: toggleCarSeat, interact: interact, applyCar: applyCarChoice,
+    get onFoot() { return onFoot; }, get interior() { return inInterior; }, get carChoice() { return carChoice; },
+    get state() { return { x: car.x, z: car.z, speed: car.speed, yaw: car.yaw, money: money, jobs: jobsDone }; }
   };
 })();
 </script>
