@@ -101,6 +101,20 @@ bars; on a tall phone screen it fills the width and adds black bars top/bottom.
 The renderer and camera aspect follow the 16:9 box (`layoutStage()` on load and
 on resize), so nothing is stretched.
 
+
+## v6 — New City from the attached map + minimap arrow fix
+- **Minimap arrow fixed:** the arrow now points the way the car is really facing
+  (canvas rotate `Math.PI - yaw`); before it was 180 degrees off.
+- **New City (from NewCity.fbx):** the attached map zip holds a Unity FBX city of
+  104 MB / 3.09 million triangles / 12,092 meshes, which a browser game cannot
+  load as-is. So the city was rebuilt from the FBX's real object layout: 7,452
+  boxes (buildings, houses, walls, trees) taken from each object's world-space
+  bounding box, scaled 0.33x and placed at the south-east of the map (x 370..820,
+  z 328..783) with a link road from the ring highway. Drawn as one InstancedMesh
+  (one draw call), with 666 collision boxes so the car cannot drive through
+  buildings. The minimap shows a pre-rendered picture of the New City.
+- World limit raised to 1000 and the sea shortened to z -300..300 to make room.
+
 ## Controls
 - Accelerate: W / Arrow Up
 - Brake / reverse: S / Arrow Down
