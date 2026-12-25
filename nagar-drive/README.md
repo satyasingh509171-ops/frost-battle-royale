@@ -93,6 +93,14 @@ rooms. The city grid roads still work for the delivery job.
   "Performance mode" — level 2 = high (shadows + 1.5x), 1 = medium (shadows, 1x),
   0 = low (no shadows, 0.75x). Phones start at level 1.
 
+
+## 16:9 stage (v5)
+The whole game (canvas, HUD, lobby, intro, login, pause screens) now always runs
+inside a centered 16:9 frame. On a wide screen it fills the height and adds side
+bars; on a tall phone screen it fills the width and adds black bars top/bottom.
+The renderer and camera aspect follow the 16:9 box (`layoutStage()` on load and
+on resize), so nothing is stretched.
+
 ## Controls
 - Accelerate: W / Arrow Up
 - Brake / reverse: S / Arrow Down

@@ -219,6 +219,11 @@
   #prompt { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); padding: 12px 22px; border-radius: 999px; background: rgba(10,14,20,0.9); border: 1px solid var(--accent); color: #fff; font-size: 15px; font-weight: 800; font-family: inherit; opacity: 0; transition: opacity 0.15s; white-space: nowrap; pointer-events: none; cursor: pointer; }
   #prompt.show { opacity: 1; pointer-events: auto; }
   body.in-lobby #hud { display: none; }
+
+  /* ---------------- 16:9 stage (letterbox) ---------------- */
+  :root { --sx: 0px; --sy: 0px; --sw: 100vw; --sh: 56.25vw; }
+  html, body { background: #000; }
+  #game, #hud, .overlay, #loginScreen, #introScreen { position: fixed; inset: auto; left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); }
 </style>
 </head>
 <body>
@@ -383,7 +388,7 @@
   var IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) < 900);
   var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1 : 1.5));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(1280, 720);
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -396,6 +401,25 @@
   scene.fog = new T.Fog(0xbdd5e6, 150, 560);
 
   var camera = new T.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 1600);
+
+  // ---- 16:9 stage: the game always keeps a 16:9 frame, centered with black bars ----
+  var STAGE_W = 1280, STAGE_H = 720;
+  function layoutStage() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var sw = vw, sh = sw * 9 / 16;
+    if (sh > vh) { sh = vh; sw = sh * 16 / 9; }
+    sw = Math.round(sw); sh = Math.round(sw * 9 / 16);
+    STAGE_W = sw; STAGE_H = sh;
+    var root = document.documentElement;
+    root.style.setProperty('--sx', Math.round((vw - sw) / 2) + 'px');
+    root.style.setProperty('--sy', Math.round((vh - sh) / 2) + 'px');
+    root.style.setProperty('--sw', sw + 'px');
+    root.style.setProperty('--sh', sh + 'px');
+    renderer.setSize(sw, sh);
+    camera.aspect = sw / sh;
+    camera.updateProjectionMatrix();
+  }
+  layoutStage();
   camera.position.set(0, 8, -14);
 
   // ---------------------------------------------------------------- sky + light
@@ -1891,9 +1915,7 @@
 
   // ---------------------------------------------------------------- resize
   window.addEventListener('resize', function () {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    layoutStage();
   });
 
   // ---------------------------------------------------------------- visuals sync
@@ -2734,7 +2756,7 @@
     if (level >= 2) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     else if (level === 1) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
     else renderer.setPixelRatio(0.75);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(STAGE_W, STAGE_H);
     var wantShadows = level >= 1;
     if (wantShadows !== shadowsOn) {
       shadowsOn = wantShadows;
